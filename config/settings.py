@@ -309,6 +309,7 @@ PAYMENTS = {
         "mobile_money": ["cinetpay", "flutterwave"],
         "wave": ["wave", "cinetpay"],
         "crypto": ["nowpayments", "btcpay"],
+        "bank_transfer": ["bank_transfer"],
     },
     "STRIPE": {
         "SECRET_KEY": env("STRIPE_SECRET_KEY", default=""),
@@ -343,6 +344,11 @@ PAYMENTS = {
         "IPN_SECRET": env("NOWPAYMENTS_IPN_SECRET", default=""),
         "API_URL": env("NOWPAYMENTS_API_URL", default="https://api.nowpayments.io/v1"),
         "CURRENCIES": env.list("NOWPAYMENTS_CURRENCIES", default=["USD", "EUR", "GBP", "CAD", "CHF"]),
+    },
+    # Virement bancaire : comptes de l'association par devise (JSON), confirmés à la main par l'équipe.
+    "BANK_TRANSFER": {
+        "ACCOUNTS": env.json("BANK_TRANSFER_ACCOUNTS", default=[]),
+        "EXPIRY_DAYS": env.int("BANK_TRANSFER_EXPIRY_DAYS", default=21),
     },
     "BTCPAY": {
         "URL": env("BTCPAY_URL", default=""),  # ex. https://btcpay.mon-association.org

@@ -14,7 +14,7 @@ from .base import (  # noqa: F401
 
 
 def _builders():
-    from . import btcpay, cinetpay, flutterwave, nowpayments, paypal, stripe_provider, wave
+    from . import bank_transfer, btcpay, cinetpay, flutterwave, nowpayments, paypal, stripe_provider, wave
     from .sandbox import SandboxProvider
 
     return {
@@ -25,6 +25,7 @@ def _builders():
         "wave": wave.build,
         "nowpayments": nowpayments.build,
         "btcpay": btcpay.build,
+        "bank_transfer": bank_transfer.build,
         "sandbox": lambda: SandboxProvider(),
     }
 

@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block head_title %}{% block title %}{{ ORGANIZATION_NAME }}{% endblock %}{% endblock %} · {{ ORGANIZATION_NAME }}</title>
-  <meta name="description" content="{% block meta_description %}Soutenez les projets technologiques de {{ ORGANIZATION_NAME }} depuis n'importe quel pays : carte bancaire, PayPal, Orange Money, MTN MoMo, Wave.{% endblock %}">
+  <meta name="description" content="{% block meta_description %}La cagnotte de {{ ORGANIZATION_NAME }} pour nos projets technologiques. Donnez depuis le Canada, les États-Unis, l'Europe ou l'Afrique : carte bancaire, PayPal, virement, Orange Money, MTN MoMo, Wave.{% endblock %}">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="theme-color" content="#0f5d4a">
+  <meta name="theme-color" content="#052417">
   <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
-  <a class="sr-only" href="#contenu">Aller au contenu</a>
+  <a class="sr-only skip" href="#contenu">Aller au contenu</a>
   {% if SANDBOX_ENABLED %}<div class="sandbox-banner" role="status">Mode test : aucun paiement réel n'est effectué.</div>{% endif %}
   <header class="site-header">
     <div class="wrap">
@@ -21,14 +21,16 @@
         <span>{{ ORGANIZATION_NAME }}</span>
       </a>
       <nav class="nav" aria-label="Navigation principale">
-        <a class="nav-secondary" href="{% url 'campaign_list' %}">Nos projets</a>
-        <a class="nav-secondary" href="{% url 'converter' %}">Convertisseur</a>
-        <a class="nav-secondary" href="{% url 'security' %}">Sécurité</a>
+        {% with name=request.resolver_match.url_name %}
+        <a class="nav-secondary" href="{% url 'campaign_list' %}"{% if name == 'campaign_list' %} aria-current="page"{% endif %}>Cagnottes</a>
+        <a class="nav-secondary" href="{% url 'how_to_give' %}"{% if name == 'how_to_give' %} aria-current="page"{% endif %}>Comment donner</a>
+        <a class="nav-secondary" href="{% url 'converter' %}"{% if name == 'converter' %} aria-current="page"{% endif %}>Convertisseur</a>
+        <a class="nav-secondary" href="{% url 'security' %}"{% if name == 'security' %} aria-current="page"{% endif %}>Sécurité</a>
         {% if user.is_staff %}
-          <a href="{% url 'dashboard' %}">Espace association</a>
-          <a class="nav-secondary" href="/{{ ADMIN_URL|default:'' }}">Admin</a>
+          <a href="{% url 'dashboard' %}"{% if name == 'dashboard' %} aria-current="page"{% endif %}>Espace association</a>
         {% endif %}
-        <a class="btn" href="{% url 'donate_shortcut' %}">Faire un don</a>
+        {% endwith %}
+        <a class="btn btn-copper" href="{% url 'donate_shortcut' %}">Faire un don</a>
       </nav>
     </div>
   </header>
@@ -43,14 +45,19 @@
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <strong>{{ ORGANIZATION_NAME }}</strong> — collecte de fonds pour nos projets technologiques.<br>
-        <span class="small">Paiements traités par des prestataires agréés. Nous ne stockons aucune donnée de carte.</span>
+        <strong>{{ ORGANIZATION_NAME }}</strong> — la cagnotte de nos projets technologiques.<br>
+        <span class="small">Paiements traités par des prestataires agréés. Nous ne voyons jamais vos données de carte ni votre code Mobile Money.</span>
+        <div class="footer-logos" aria-label="Moyens de paiement acceptés">
+          {% for logo, label in FOOTER_LOGOS %}<span><img src="{% static 'img/pay/'|add:logo|add:'.svg' %}" alt="{{ label }}" loading="lazy"></span>{% endfor %}
+        </div>
       </div>
-      <nav aria-label="Liens légaux">
+      <nav aria-label="Liens utiles">
+        <a href="{% url 'how_to_give' %}">Comment donner</a>
         <a href="{% url 'security' %}">Sécurité</a>
         <a href="{% url 'privacy' %}">Confidentialité</a>
         <a href="{% url 'terms' %}">Conditions</a>
         {% if user.is_authenticated %}
+          {% if user.is_staff %}<a href="/{{ ADMIN_URL|default:'' }}">Administration</a>{% endif %}
           <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="link-btn" type="submit">Déconnexion</button></form>
         {% else %}
           <a href="{% url 'account_login' %}">Espace équipe</a>

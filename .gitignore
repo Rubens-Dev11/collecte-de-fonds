@@ -19,3 +19,7 @@ staticfiles/
 .claude/
 .coverage
 htmlcov/
+
+# Fichiers de travail de l'outil de design (Impeccable)
+.impeccable/questions/
+.impeccable/review/

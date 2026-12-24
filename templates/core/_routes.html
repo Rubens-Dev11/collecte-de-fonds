@@ -1,0 +1,34 @@
+<div class="region-switch" data-tabs>
+  <div class="region-tabs" role="tablist" aria-label="Choisissez d'où vous donnez" data-js-only hidden>
+    {% for r in regions %}
+    <button type="button" class="btn region-tab" role="tab" id="tab-{{ r.code }}{{ suffix }}" aria-controls="panel-{{ r.code }}{{ suffix }}" aria-selected="{% if r.code == current_region %}true{% else %}false{% endif %}" data-region="{{ r.code }}"{% if r.code != current_region %} tabindex="-1"{% endif %}>
+      <span>{{ r.name }}</span><span class="connector-codes">{{ r.connectors|join:" · " }}</span>
+    </button>
+    {% endfor %}
+  </div>
+  {% for r in regions %}
+  <section class="region-panel" id="panel-{{ r.code }}{{ suffix }}" role="tabpanel" aria-labelledby="tab-{{ r.code }}{{ suffix }}" data-panel="{{ r.code }}">
+    <h3 class="region-heading">{{ r.name }} <span class="connector-codes">{{ r.connectors|join:" · " }}</span></h3>
+    <p class="advice">{{ r.advice }}</p>
+    {% if r.route_list %}
+    <ul class="routes">
+      {% for route in r.route_list %}
+      <li class="route">
+        <div class="route-id">
+          <span class="route-name">{{ route.label }}</span>
+          {% include "includes/pay_logos.html" with logos=route.logos %}
+          <span class="route-delay">{{ route.delay }}</span>
+        </div>
+        <ol class="journey-steps">
+          {% for title, text in route.steps %}<li><strong>{{ title }}</strong><span>{{ text }}</span></li>{% endfor %}
+        </ol>
+        <p class="route-note">{{ route.note }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Les moyens de paiement de cette région ne sont pas encore ouverts.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>

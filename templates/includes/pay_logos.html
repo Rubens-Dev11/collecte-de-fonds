@@ -1,0 +1,1 @@
+{% load static %}<span class="logos" aria-hidden="true">{% for logo in logos %}<img src="{% static 'img/pay/'|add:logo|add:'.svg' %}" alt=""{% if logo == "mtn-momo" or logo == "orange-money" or logo == "wave" %} class="logo-tile"{% endif %}>{% endfor %}</span>

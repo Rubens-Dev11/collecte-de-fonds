@@ -24,6 +24,7 @@ urlpatterns = [
     path("", include("apps.payments.urls")),
     path("", include("apps.campaigns.urls")),
     path("securite/", core_views.security_page, name="security"),
+    path("comment-donner/", core_views.how_to_give, name="how_to_give"),
     path("confidentialite/", core_views.privacy_page, name="privacy"),
     path("conditions/", core_views.terms_page, name="terms"),
     path("robots.txt", core_views.robots_txt),

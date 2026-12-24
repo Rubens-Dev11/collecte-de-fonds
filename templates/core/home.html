@@ -1,70 +1,92 @@
 {% extends "base.html" %}
-{% block title %}Soutenez nos projets technologiques{% endblock %}
+{% load money %}
+{% block title %}{% if featured %}{{ featured.title }}{% else %}Soutenez nos projets technologiques{% endif %}{% endblock %}
+{% block extra_head %}{% include "includes/turnstile.html" %}{% endblock %}
 {% block content %}
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <span class="eyebrow">Diaspora · Afrique · Monde</span>
-      <h1>Soutenez nos projets technologiques, où que vous soyez.</h1>
-      <p class="lead">{{ ORGANIZATION_NAME }} finance des projets numériques : formation, équipement, innovation. Depuis le Canada, les États-Unis, l'Europe ou l'Afrique, donnez par carte bancaire, PayPal, Orange Money, MTN MoMo, Wave{% if crypto_available %} ou en cryptomonnaies{% endif %}, dans votre devise.</p>
-      <div class="row">
-        <a class="btn btn-accent" href="{% url 'donate_shortcut' %}">Faire un don</a>
-        <a class="btn btn-ghost" href="{% url 'campaign_list' %}">Voir nos projets</a>
-      </div>
-      <div class="methods-strip" aria-label="Moyens de paiement acceptés">
-        <span class="chip"><span class="chip-dot"></span>Visa</span>
-        <span class="chip"><span class="chip-dot"></span>Mastercard</span>
-        <span class="chip"><span class="chip-dot"></span>PayPal</span>
-        <span class="chip"><span class="chip-dot"></span>Apple Pay · Google Pay</span>
-        <span class="chip"><span class="chip-dot"></span>Orange Money</span>
-        <span class="chip"><span class="chip-dot"></span>MTN MoMo</span>
-        <span class="chip"><span class="chip-dot"></span>Wave</span>
-        {% if crypto_available %}<span class="chip"><span class="chip-dot"></span>Bitcoin · USDT</span>{% endif %}
-      </div>
+{% if featured %}
+  {% with campaign=featured %}
+  <section class="on-board board">
+    <div class="wrap board-grid">
+      {% include "campaigns/_board.html" %}
+      {% include "campaigns/_contribute.html" %}
+      {% include "campaigns/_journey.html" %}
     </div>
-    <aside class="hero-card" aria-label="Nos engagements">
-      <div class="stat">{{ converter.count }}</div>
-      <p class="muted">devises dans le convertisseur, et une quarantaine pour payer directement</p>
-      <ul class="hero-list">
-        <li><span class="tick">✓</span><span>Paiement sur la page sécurisée d'un prestataire agréé : aucune donnée de carte chez nous.</span></li>
-        <li><span class="tick">✓</span><span>Chaque don vérifié auprès du prestataire avant d'être compté.</span></li>
-        <li><span class="tick">✓</span><span>Comptabilité inaltérable, retraits contrôlés par l'équipe.</span></li>
-        <li><span class="tick">✓</span><span>Reçu envoyé par e-mail après chaque don.</span></li>
-      </ul>
-    </aside>
-  </div>
-</section>
+  </section>
+  {% endwith %}
+{% else %}
+  <section class="on-board board">
+    <div class="wrap">
+      <h1 class="board-title">La cagnotte de {{ ORGANIZATION_NAME }} ouvre bientôt.</h1>
+      <p class="board-sub">Nous préparons la première cagnotte. Revenez dans quelques jours, ou suivez nos projets.</p>
+    </div>
+  </section>
+{% endif %}
 
-<section class="section">
+<section class="on-board section-dark" aria-labelledby="routes-titre">
   <div class="wrap">
     <div class="section-head">
-      <div><h2>Nos projets</h2><p>Ce que vos dons financent, et où nous en sommes.</p></div>
-      <a class="btn btn-ghost btn-sm" href="{% url 'campaign_list' %}">Tout voir</a>
+      <div>
+        <h2 id="routes-titre">Donner depuis votre pays</h2>
+        <p>Canada, États-Unis, Europe ou Afrique : chaque moyen de paiement suit un trajet précis jusqu'au compte de l'association. Choisissez votre région.</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{% url 'how_to_give' %}">Tous les détails</a>
     </div>
-    {% if projects %}
-      <div class="grid grid-3">{% for c in projects %}{% include "campaigns/_card.html" %}{% endfor %}</div>
-    {% else %}
-      <div class="empty">Nos projets arrivent bientôt.</div>
-    {% endif %}
+    {% include "core/_routes.html" with suffix="-home" %}
   </div>
 </section>
 
-<section class="section band">
+{% if projects %}
+<section class="section" aria-labelledby="projets-titre">
   <div class="wrap">
-    <h2>Donner depuis l'étranger, simplement</h2>
-    <div class="steps">
-      <div class="step"><h3>Choisissez un projet</h3><p class="muted">Ou soutenez l'association dans son ensemble avec le bouton « Faire un don ».</p></div>
-      <div class="step"><h3>Payez dans votre devise</h3><p class="muted">Dollar canadien ou américain, euro, livre sterling par carte ou PayPal ; francs CFA par Orange Money, MTN MoMo ou Wave{% if crypto_available %} ; ou en cryptomonnaies, depuis n'importe où{% endif %}.</p></div>
-      <div class="step"><h3>Recevez votre reçu</h3><p class="muted">Un e-mail confirme votre don dès que le prestataire l'a validé, et le projet affiche sa progression.</p></div>
+    <div class="section-head">
+      <div>
+        <h2 id="projets-titre">Les projets à financer</h2>
+        <p>Chaque projet a sa propre cagnotte, son objectif et son registre. Vous pouvez aussi soutenir l'ensemble avec la cagnotte générale.</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{% url 'campaign_list' %}">Toutes les cagnottes</a>
     </div>
+    {% include "campaigns/_modules.html" with modules=projects %}
+  </div>
+</section>
+{% endif %}
+
+{% if featured %}
+<section class="section">
+  <div class="wrap">
+    {% include "campaigns/_register.html" %}
+    {% if contributors.total > contributors.rows|length %}<a class="btn btn-ghost btn-sm" href="{{ featured.get_absolute_url }}#registre">Tout le registre</a>{% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="on-board section-dark" aria-labelledby="argent-titre">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2 id="argent-titre">Où va l'argent</h2>
+        <p>Tous les trajets se rejoignent sur les comptes de l'association. Rien ne passe par un compte personnel.</p>
+      </div>
+    </div>
+    <div class="flow-map">
+      <div class="flow-col"><h3>Vous payez</h3><ul><li>Carte Visa, Mastercard</li><li>PayPal</li><li>Orange Money, MTN MoMo</li><li>Wave</li><li>Virement bancaire</li>{% if crypto_available %}<li>Cryptomonnaies</li>{% endif %}</ul></div>
+      <div class="flow-col"><h3>Encaissé par</h3><ul><li>Prestataire de cartes</li><li>PayPal</li><li>Agrégateur Mobile Money</li><li>Wave Business</li><li>Votre banque, sans intermédiaire</li>{% if crypto_available %}<li>Passerelle crypto</li>{% endif %}</ul></div>
+      <div class="flow-col"><h3>Arrive sur</h3><ul><li class="is-key">Compte bancaire de l'association</li><li>Compte PayPal Business, viré ensuite</li>{% if crypto_available %}<li>Portefeuille crypto de l'association</li>{% endif %}</ul></div>
+      <div class="flow-col"><h3>Finance</h3><ul><li class="is-key">Les projets</li><li>Chaque retrait validé par deux personnes de l'équipe</li></ul></div>
+    </div>
+    <ul class="promises">
+      <li><span class="pad pad-ok" aria-hidden="true"></span><span><strong>Vérifié avant d'être compté.</strong> Un don n'entre au registre qu'une fois confirmé par le prestataire, montant et devise compris.</span></li>
+      <li><span class="pad pad-ok" aria-hidden="true"></span><span><strong>Une référence par don.</strong> Elle figure sur votre reçu, dans le registre de l'équipe et chez le prestataire.</span></li>
+      <li><span class="pad pad-ok" aria-hidden="true"></span><span><strong>Comptabilité inaltérable.</strong> Chaque mouvement est écrit en double et ne peut plus être modifié.</span></li>
+      <li><span class="pad pad-ok" aria-hidden="true"></span><span><strong>Aucune donnée de carte chez nous.</strong> Vous payez sur la page sécurisée du prestataire agréé.</span></li>
+    </ul>
   </div>
 </section>
 
-<section class="section" id="convertisseur">
+<section class="section" id="convertisseur" aria-labelledby="conv-titre">
   <div class="wrap converter-section">
     <div>
-      <h2>Combien vaut mon don ?</h2>
-      <p class="muted">Convertissez un montant de votre devise vers le franc CFA, ou l'inverse. Toutes les devises du monde sont disponibles.</p>
+      <h2 id="conv-titre">Combien vaut mon don en francs CFA ?</h2>
+      <p class="muted">Dollar canadien, dollar américain, euro, livre : convertissez vers le franc CFA, ou l'inverse. Toutes les devises du monde sont disponibles.</p>
     </div>
     {% include "includes/converter.html" %}
   </div>

@@ -1,5 +1,7 @@
 """Crée des projets de démonstration (développement uniquement)."""
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
@@ -9,11 +11,13 @@ from apps.campaigns.models import Campaign
 
 DEMO = [
     {
-        "title": "Soutenir l'association",
-        "summary": "Un don libre qui finance l'ensemble de nos actions : formations, matériel, événements et fonctionnement.",
+        "title": "Cagnotte générale 2027",
+        "summary": "Objectif 5 millions de francs CFA pour financer toutes nos actions de l'année : formations, matériel, "
+                   "hackathons et accompagnement des jeunes porteurs de projets tech.",
         "category": Campaign.Category.GENERAL,
-        "goal_minor": 10_000_000,
+        "goal_minor": 5_000_000,
         "is_featured": True,
+        "ends_in_days": 190,
     },
     {
         "title": "Équiper un laboratoire informatique pour 60 lycéens",
@@ -36,8 +40,26 @@ DEMO = [
 ]
 
 
+# Contributions fictives passées par le bac à sable (développement uniquement).
+DEMO_CONTRIBUTIONS = [
+    ("Awa N.", "CA", "CAD", 10000, "card", "Fière de ce que vous faites pour les jeunes !", False, False, ""),
+    ("Jean-Paul M.", "FR", "EUR", 5000, "paypal", "", False, False, ""),
+    ("", "US", "USD", 20000, "card", "Pour le labo informatique.", True, False, ""),
+    ("Christelle T.", "CM", "XAF", 25000, "mobile_money", "Courage à toute l'équipe", False, False, ""),
+    ("Famille Ndongo", "BE", "EUR", 15000, "card", "", False, True, "notre père, ingénieur"),
+    ("Moussa D.", "SN", "XOF", 30000, "mobile_money", "", False, False, ""),
+    ("Hervé K.", "DE", "EUR", 3000, "card", "Bravo pour le hackathon", False, False, ""),
+    ("Linda E.", "CA", "CAD", 7500, "paypal", "", False, False, ""),
+    ("Samuel B.", "CM", "XAF", 10000, "mobile_money", "", False, False, ""),
+    ("Grace O.", "GB", "GBP", 4000, "card", "From London with love", False, False, ""),
+]
+
+
 class Command(BaseCommand):
-    help = "Ajoute des projets de démonstration (refusé hors DEBUG)."
+    help = "Ajoute des projets de démonstration (refusé hors DEBUG). --contributions : remplit le registre."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--contributions", action="store_true", help="Ajoute des contributions de démonstration.")
 
     def handle(self, *args, **options):
         if not settings.DEBUG:
@@ -51,8 +73,14 @@ class Command(BaseCommand):
                 owner.set_unusable_password()  # compte de démonstration sans connexion possible
                 owner.save()
         for data in DEMO:
+            data = dict(data)
+            ends_in = data.pop("ends_in_days", None)
+            if ends_in:
+                data["ends_at"] = timezone.now() + timedelta(days=ends_in)
             if Campaign.objects.filter(title=data["title"]).exists():
                 continue
+            if data.get("is_featured"):
+                Campaign.objects.filter(is_featured=True).update(is_featured=False)
             Campaign.objects.create(
                 owner=owner,
                 description=data["summary"] + "\n\nProjet de démonstration : les paiements passent par le bac à sable.",
@@ -64,3 +92,33 @@ class Command(BaseCommand):
                 **data,
             )
         self.stdout.write(self.style.SUCCESS(f"{Campaign.objects.count()} projet(s) en base."))
+        if options["contributions"]:
+            self._contributions()
+
+    def _contributions(self):
+        from apps.payments.models import Donation
+        from apps.payments.providers import VerifiedPayment
+        from apps.payments.services import apply_verified_status, create_donation
+
+        if not settings.PAYMENTS["SANDBOX_ENABLED"]:
+            raise CommandError("Activez PAYMENTS_SANDBOX_ENABLED pour créer des contributions de démonstration.")
+        campaign = Campaign.objects.filter(is_featured=True, status=Campaign.Status.ACTIVE).first()
+        if campaign is None:
+            raise CommandError("Aucune cagnotte générale active.")
+        created = 0
+        for name, country, currency, minor, method, message, anonymous, hide, honor in DEMO_CONTRIBUTIONS:
+            email = f"demo.{country.lower()}.{minor}@example.org"
+            if Donation.objects.filter(campaign=campaign, donor_email=email).exists():
+                continue
+            donation = create_donation(
+                campaign=campaign, amount_minor=minor, currency=currency, method=method, donor_email=email,
+                donor_name=name, is_anonymous=anonymous or not name, message=message, donor_country=country,
+                hide_amount=hide, in_honor_of=honor,
+            )
+            apply_verified_status(donation.pk, VerifiedPayment(
+                status=Donation.Status.SUCCEEDED, amount_minor=minor, currency=currency,
+                provider_payment_id=f"demo-{donation.reference}", raw_status="demo",
+            ))
+            created += 1
+        self.stdout.write(self.style.SUCCESS(f"{created} contribution(s) de démonstration ajoutée(s) à « {campaign.title} »."))
+

@@ -23,6 +23,28 @@ def security_page(request):
     return render(request, "core/security.html", {"crypto_available": method_available("crypto")})
 
 
+def available_route_codes() -> set[str]:
+    from apps.payments.routing import METHODS, method_available
+
+    return {code for code in METHODS if method_available(code)}
+
+
+@require_GET
+def how_to_give(request):
+    from apps.campaigns.views import featured_campaign
+
+    from .flows import region_for_country, regions_with_routes
+    from .geo import guess_country
+
+    regions = regions_with_routes(available_route_codes())
+    return render(request, "core/how_to_give.html", {
+        "regions": regions,
+        "current_region": region_for_country(guess_country(request)),
+        "featured": featured_campaign(),
+        "bank_transfer_available": any(r["code"] == "bank_transfer" for g in regions for r in g["route_list"]),
+    })
+
+
 @require_GET
 def privacy_page(request):
     return render(request, "core/privacy.html")

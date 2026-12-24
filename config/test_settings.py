@@ -18,3 +18,5 @@ SECURE_SSL_REDIRECT = False
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 STORAGES["staticfiles"]["BACKEND"] = "django.contrib.staticfiles.storage.StaticFilesStorage"  # noqa: F405
 SILENCED_SYSTEM_CHECKS = ["collecte.E002"]  # bac à sable autorisé en test
+# Indépendant du .env local : aucun compte de virement sauf si un test en configure.
+PAYMENTS["BANK_TRANSFER"] = {"ACCOUNTS": [], "EXPIRY_DAYS": 21}  # noqa: F405

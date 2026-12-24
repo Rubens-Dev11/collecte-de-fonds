@@ -1,42 +1,373 @@
-# Collecte — la collecte de fonds de votre association
+# Collecte — la cagnotte de votre association
 
-Site de dons d'**une seule association**, qui finance ses projets technologiques grâce à la diaspora
-(Canada, États-Unis, Europe) et au public africain. Moyens de paiement : **cartes Visa / Mastercard /
-Amex, Apple Pay, Google Pay, PayPal, Orange Money, MTN MoMo, Moov, Airtel, M-Pesa, Wave et
-cryptomonnaies (Bitcoin, USDT, USDC, Ethereum…)**.
+Site de collecte d'**une seule association** qui finance ses projets technologiques. Le principe est celui
+d'une cagnotte : un objectif (par exemple **5 000 000 FCFA**), une date de fin, un compteur qui monte, et un
+**registre public** qui montre qui a donné, depuis quel pays et combien. Deux niveaux :
 
-- Les donateurs n'ont **pas besoin de compte** : ils choisissent un projet (ou « Soutenir l'association »),
-  un montant, leur devise et leur moyen de paiement.
-- **41 devises de paiement** ; la devise du pays du donateur est présélectionnée (dollar canadien au Canada,
-  euro en France…). Le formulaire affiche l'équivalent en francs CFA.
-- **Convertisseur** public couvrant toutes les devises du monde (environ 160), taux mis à jour chaque jour.
-- Seule l'**équipe de l'association** a un compte : elle crée et publie les projets, suit les dons et
-  enregistre les retraits dans l'**espace association**.
+- **la cagnotte générale**, mise en avant sur l'accueil, qui finance l'ensemble des actions ;
+- **une cagnotte par projet** (laboratoire informatique, bootcamp, hackathon…), chacune avec son objectif et
+  son registre.
+
+On donne depuis **n'importe quel pays** : carte Visa / Mastercard, Apple Pay, Google Pay, PayPal, **virement
+bancaire**, Orange Money, MTN MoMo, Wave et cryptomonnaies. Les donateurs n'ont pas besoin de compte. Seule
+l'équipe de l'association se connecte, avec double authentification.
+
+> **Ce README répond à quatre questions** : que fait l'application ([fonctionnalités](#1-fonctionnalités)),
+> avec quoi elle est construite ([services](#2-services-utilisés) et [Docker](#3-docker--les-services-installés)),
+> **comment l'argent d'un donateur de la diaspora arrive jusqu'à nous** ([comptes à ouvrir](#4-où-arrive-largent--les-comptes-à-ouvrir)
+> et [parcours détaillés](#5-parcours-détaillés-de-largent)), et comment on garde une trace de chaque franc
+> ([traçabilité](#6-traçabilité--qui-a-donné-quoi-et-où-est-largent)).
+
+## Sommaire
+
+1. [Fonctionnalités](#1-fonctionnalités)
+2. [Services utilisés](#2-services-utilisés)
+3. [Docker : les services installés](#3-docker--les-services-installés)
+4. [Où arrive l'argent : les comptes à ouvrir](#4-où-arrive-largent--les-comptes-à-ouvrir)
+5. [Parcours détaillés de l'argent](#5-parcours-détaillés-de-largent)
+6. [Traçabilité : qui a donné quoi, et où est l'argent](#6-traçabilité--qui-a-donné-quoi-et-où-est-largent)
+7. [Démarrage en local](#7-démarrage-en-local)
+8. [Architecture technique](#8-architecture-technique)
+9. [Sécurité](#9-sécurité)
+10. [Configurer les fournisseurs de paiement](#10-configurer-les-fournisseurs-de-paiement)
+11. [Déploiement en production](#11-déploiement-en-production)
+12. [Design](#12-design)
+13. [Cadre réglementaire](#13-cadre-réglementaire-à-faire-valider-par-un-juriste)
+14. [Pistes d'évolution](#14-pistes-dévolution)
 
 ---
 
-## Stack retenue et pourquoi
+## 1. Fonctionnalités
+
+### Pour les donateurs
+
+| Fonctionnalité | Ce que voit le donateur | Comment c'est fait |
+|---|---|---|
+| **Cagnotte avec objectif** | Total collecté en grand, « sur 5 000 000 FCFA », barre de 10 LED, nombre de contributions, de pays et de jours restants | `Campaign.progress()` additionne les dons confirmés de chaque devise et les convertit au taux du jour (`apps/campaigns/models.py`) |
+| **« Vous donnez depuis »** | Choix du pays (Canada, États-Unis, France, Belgique, Cameroun, Sénégal…), la devise s'adapte (CAD, USD, EUR, XAF…) | `apps/core/geo.py` : pays → devise payable ; pays pré-sélectionné par l'en-tête Cloudflare `CF-IPCountry` ou la langue du navigateur |
+| **Le trajet de votre don** | Quatre étapes qui changent selon le moyen choisi : vous payez → le prestataire encaisse → l'argent arrive sur le compte de l'association → c'est tracé | `apps/core/flows.py` (contenu) et `static/js/app.js` ; la piste du pays s'allume sur le circuit |
+| **Moyens de paiement avec logos** | Seuls les moyens disponibles dans la devise choisie s'affichent | `apps/payments/routing.py` choisit un fournisseur configuré qui accepte la devise ; logos dans `static/img/pay/` |
+| **Montants suggérés et équivalent** | 10 / 25 / 50 / 100 $, 2 000 / 5 000 FCFA… et « ≈ 52 477 FCFA pour la cagnotte » | `apps/core/money.py` (montants par devise) et taux du service `rates` |
+| **Options** | Contribuer anonymement, masquer le montant, laisser un message, donner au nom de quelqu'un | Champs `is_anonymous`, `hide_amount`, `message`, `in_honor_of` du modèle `Donation` |
+| **Aperçu** | « Vous apparaîtrez dans le registre : Awa N. · Canada · 50 $ CA » avant de payer | Calculé en direct dans le navigateur |
+| **Virement bancaire** | Coordonnées du compte de l'association et une **référence unique** à mettre dans le motif, à l'écran et par e-mail | Fournisseur `bank_transfer` (`apps/payments/providers/bank_transfer.py`), confirmation par l'équipe |
+| **Reçu** | E-mail avec la référence, le montant exact et le moyen | `apps/payments/services.py` |
+| **Registre public** | Liste des contributions confirmées : nom ou « Anonyme », pays, moyen, montant ou « montant masqué », message. Tri « Récents / Plus gros montants », filtre par pays | `contributors()` dans `apps/campaigns/views.py` |
+| **Partage** | Bouton WhatsApp et copie du lien | Lien `wa.me` simple, sans script tiers |
+| **« Comment donner »** | Pour chaque région (Amérique du Nord, Europe, Afrique centrale, Afrique de l'Ouest, ailleurs) : chaque moyen, son délai, où arrive l'argent | Page `/comment-donner/` |
+| **Convertisseur** | Toutes les devises du monde, vers ou depuis le franc CFA | `apps/payments/converter.py` |
+
+### Pour l'équipe de l'association
+
+| Fonctionnalité | Détail |
+|---|---|
+| **Espace association** | Fonds collectés par devise, cagnottes, derniers dons (avec e-mail, pays, référence), retraits |
+| **Virements à rapprocher** | Liste des virements annoncés. On saisit le montant réellement reçu et la référence du relevé : le don est confirmé, comptabilisé, et le reçu part. Double authentification obligatoire, action tracée |
+| **Export du registre (CSV)** | Tous les dons confirmés avec référence, date, montant, devise, moyen, prestataire, référence prestataire, donateur, pays, options. Ouvre correctement dans Excel ; formules neutralisées |
+| **Création et publication des cagnottes** | Objectif, devise, date de fin, image, « mise en avant » (devient la cagnotte générale) |
+| **Retraits (règle des quatre yeux)** | Enregistrement, approbation et confirmation par des personnes différentes |
+| **Administration Django** | Contrôle des dons « à contrôler », équipe, journal d'audit |
+
+---
+
+## 2. Services utilisés
+
+### Services externes (à ouvrir selon vos besoins)
+
+| Service | Sert à | Obligatoire ? |
+|---|---|---|
+| **Banque au Cameroun** (compte de l'association) | Recevoir les reversements de tous les prestataires et les virements directs | **Oui** |
+| **Flutterwave** | Cartes (dont cartes étrangères), Mobile Money, plusieurs pays africains | Oui, au moins un agrégateur |
+| **CinetPay** | Orange Money, MTN MoMo, Moov, cartes, Wave en XAF/XOF | Conseillé en second agrégateur |
+| **PayPal Business** | Dons PayPal de la diaspora en USD, EUR, GBP, CAD… | Conseillé pour la diaspora |
+| **Wave Business** | Paiement Wave | Selon disponibilité pour votre compte |
+| **Stripe** | Cartes, Apple Pay, Google Pay dans 37 devises | Seulement avec une entité dans un pays pris en charge |
+| **NOWPayments** ou **BTCPay Server** | Cryptomonnaies | Optionnel (voir le [cadre réglementaire](#13-cadre-réglementaire-à-faire-valider-par-un-juriste)) |
+| **ExchangeRate-API** (open.er-api.com) | Taux de change indicatifs, sans clé | Oui (gratuit) |
+| **Serveur SMTP** (Brevo, Mailjet, Amazon SES, celui de votre hébergeur…) | Reçus, instructions de virement, e-mails de l'équipe | Oui en production |
+| **Cloudflare Turnstile** | Anti-robots sur le formulaire de don | Optionnel |
+| **Nom de domaine + serveur VPS** | Héberger le site en HTTPS | Oui en production |
+
+### Pile logicielle
 
 | Couche | Choix | Raison |
 |---|---|---|
-| Langage | **Python 3.12** | Votre préférence, et un très bon écosystème pour la finance |
-| Framework | **Django 5.2 LTS** | Sécurité par défaut (CSRF, ORM anti-injection, échappement XSS), admin intégré qui sert de back-office, support long terme jusqu'en 2028 |
-| Auth | **django-allauth 65** | Comptes de l'équipe uniquement (inscriptions publiques fermées), e-mail vérifié, limitation des tentatives, **double authentification** (TOTP, codes de secours, clés de sécurité / passkeys) |
-| Base | **PostgreSQL 17** | Transactions et verrous fiables (`SELECT … FOR UPDATE`), triggers d'immuabilité |
-| Cache | **Redis** | Limitation de débit partagée entre processus |
-| Interface | Gabarits Django + CSS/JS maison | Une seule base de code, **zéro script tiers**, CSP stricte |
-| Déploiement | Docker Compose + **Caddy** | HTTPS automatique (Let's Encrypt), conteneurs en lecture seule |
-
-Pourquoi pas FastAPI ou un front séparé (Next.js) ? Pour une application qui manipule de l'argent, chaque
-composant en plus élargit la surface d'attaque. Django fournit en standard ce qu'il faudrait sinon
-assembler et sécuriser à la main : sessions, CSRF, admin, migrations, permissions. Si vous voulez plus tard une
-application mobile, il suffira d'ajouter une API (Django REST Framework) à côté de l'existant.
+| Langage | **Python 3.12** | Écosystème solide pour la finance |
+| Framework | **Django 5.2 LTS** | Sécurité par défaut (CSRF, ORM, échappement), admin intégré, support jusqu'en 2028 |
+| Comptes | **django-allauth 65** | Équipe uniquement, double authentification (TOTP, passkeys) |
+| Base de données | **PostgreSQL 17** | Verrous fiables, triggers d'immuabilité du grand livre |
+| Cache | **Redis 7** | Limitation de débit partagée |
+| Interface | Gabarits Django, CSS et JS maison | Zéro script tiers, politique de sécurité (CSP) stricte |
+| Serveur | **Gunicorn** + **WhiteNoise** derrière **Caddy** | HTTPS automatique (Let's Encrypt) |
+| Bibliothèques | `stripe`, `requests`, `django-csp`, `django-ratelimit`, `django-environ`, `argon2-cffi`, `psycopg`, `Pillow` | Voir `pyproject.toml` |
 
 ---
 
-## Démarrage en local
+## 3. Docker : les services installés
 
-Pré-requis : [uv](https://docs.astral.sh/uv/) (déjà installé sur cette machine).
+`docker compose up -d --build` démarre **six conteneurs**. Vous n'installez rien d'autre sur le serveur
+que Docker.
+
+| Service | Image | Rôle | Exposé |
+|---|---|---|---|
+| `caddy` | `caddy:2-alpine` | Porte d'entrée HTTPS : certificat Let's Encrypt automatique, compression, sert les images publiques | Ports **80** et **443** |
+| `web` | construite depuis `Dockerfile` | L'application Django servie par **Gunicorn** (3 processus). Applique les migrations au démarrage. Sert le CSS/JS via WhiteNoise | Interne (8000) |
+| `db` | `postgres:17-alpine` | Base de données : dons, cagnottes, grand livre, journal d'audit | Interne |
+| `redis` | `redis:7-alpine` | Compteurs de limitation de débit (anti-abus), sans persistance | Interne |
+| `reconcile` | même image que `web` | Toutes les 5 minutes : relit chez les prestataires les dons en attente (webhook perdu), passe en « expiré » les virements jamais reçus, vérifie l'équilibre du grand livre | Aucun |
+| `rates` | même image que `web` | Une fois par jour : met à jour les taux de change | Aucun |
+
+Volumes persistants : `pgdata` (base de données), `media` (images des cagnottes), `caddy_data`
+(certificats). **Ce sont eux qu'il faut sauvegarder.**
+
+**Ce que contient l'image `web`** : Python 3.12 slim, [uv](https://docs.astral.sh/uv/) pour installer les
+dépendances figées de `uv.lock`, le code, les fichiers statiques compilés. Elle tourne sous un utilisateur
+non root, en lecture seule, sans privilèges (`cap_drop: ALL`, `no-new-privileges`). Aucun secret n'est copié
+dans l'image : tout vient de `.env.production`.
+
+Commandes utiles :
+
+```powershell
+docker compose up -d --build
+```
+
+```powershell
+docker compose exec web python manage.py createsuperuser
+```
+
+```powershell
+docker compose logs -f web reconcile
+```
+
+```powershell
+docker compose exec db pg_dump -U collecte collecte > sauvegarde.sql
+```
+
+---
+
+## 4. Où arrive l'argent : les comptes à ouvrir
+
+### Le principe : un seul compte central
+
+Quel que soit le moyen de paiement, **l'argent finit sur le compte bancaire de l'association au
+Cameroun**. Les prestataires (Flutterwave, CinetPay, PayPal…) encaissent pour vous, gardent les fonds
+quelques jours sur votre « solde marchand », puis les **reversent** sur ce compte. Seuls le virement
+bancaire (direct) et la crypto (portefeuille) font exception.
+
+```mermaid
+flowchart LR
+  subgraph Donateurs
+    A1[Carte Visa / Mastercard<br>Canada, USA, Europe]
+    A2[PayPal]
+    A3[Orange Money / MTN MoMo<br>Cameroun, CEMAC]
+    A4[Wave]
+    A5[Virement bancaire<br>SEPA / SWIFT / local]
+    A6[Crypto]
+  end
+  subgraph Prestataires
+    P1[Flutterwave / CinetPay<br>solde marchand]
+    P2[PayPal Business]
+    P3[Wave Business]
+    P6[NOWPayments / BTCPay]
+  end
+  B[(Compte bancaire<br>de l'association<br>XAF, Cameroun)]
+  W[(Portefeuille crypto<br>de l'association)]
+  A1 --> P1
+  A3 --> P1
+  A2 --> P2
+  A4 --> P3
+  A6 --> P6
+  P1 -- reversement --> B
+  P2 -- retrait --> B
+  P3 -- retrait --> B
+  A5 -- direct, avec référence --> B
+  P6 --> W
+  B --> R[Projets<br>retraits validés à 2]
+```
+
+> **Faut-il un compte Mobile Money spécifique ?** Non, si vous passez par un agrégateur (Flutterwave ou
+> CinetPay), ce que fait l'application. C'est l'agrégateur qui a les contrats marchands avec Orange et MTN :
+> les donateurs paient « l'agrégateur », qui vous reverse sur votre compte bancaire (ou sur un numéro
+> Mobile Money marchand si vous le préférez). Vous n'avez à ouvrir un compte marchand Orange Money ou
+> MoMo Pay en direct que si vous voulez vous passer d'agrégateur, ce que l'application ne gère pas.
+>
+> **Faut-il un compte bancaire pour recevoir les virements ?** Oui : c'est le compte central. Le même compte
+> reçoit les virements directs des donateurs et les reversements des prestataires.
+
+### Dans quel ordre ouvrir les comptes
+
+| # | Compte | Pourquoi | Ce qu'on vous demandera en général |
+|---|---|---|---|
+| 0 | **Existence légale de l'association** | Tous les comptes ci-dessous sont au nom de l'association, jamais d'une personne | Récépissé de déclaration, statuts, procès-verbal de l'assemblée constitutive, liste du bureau, NIU (numéro d'identifiant unique) |
+| 1 | **Compte bancaire de l'association, en XAF** | Compte central : reçoit tous les reversements et les virements directs. Indispensable pour ouvrir les comptes 2 à 5 | Les pièces ci-dessus, pièces d'identité et justificatifs de domicile des signataires, plan de localisation. Demandez **au moins deux signataires** et l'accès en ligne aux relevés |
+| 2 | **Compte marchand Flutterwave** (et idéalement **CinetPay** en second) | Encaisse cartes (dont cartes étrangères de la diaspora) et Mobile Money, reverse sur le compte 1 | Vérification de l'entité (KYB) : documents de l'association, RIB du compte 1, **site en ligne avec conditions générales, politique de confidentialité et de remboursement**. C'est pour cela que les documents légaux du site devront être prêts avant l'ouverture |
+| 3 | **PayPal Business** | Pour la diaspora qui a déjà PayPal | Les retraits depuis un compte PayPal camerounais vers une banque locale sont limités et mal documentés : **à confirmer avec PayPal avant d'en dépendre** |
+| 4 | **Wave Business** | Pour les donateurs Wave | Au Cameroun, Wave opère via la CBC (autorisation COBAC de juin 2025) : l'accès marchand et l'API sont à négocier. Sinon, Wave reste accessible via CinetPay en XOF |
+| 5 | **Stripe** (optionnel) | Cartes dans 37 devises, Apple Pay, Google Pay | Stripe n'ouvre pas de compte à une entité basée au Cameroun. Possible seulement si une **association sœur** existe dans un pays pris en charge (France, Belgique, Canada, États-Unis…), avec son propre compte bancaire là-bas |
+| 6 | **Portefeuille crypto** (optionnel) | Reçoit les dons en crypto | À faire valider juridiquement (règles CEMAC). Portefeuille multi-signature conseillé |
+| 7 | **Compte en devises / relais diaspora** (optionnel) | Recevoir des virements en EUR ou USD sans conversion immédiate | Les comptes en devises sont encadrés par la réglementation des changes CEMAC : à voir avec votre banque. Sans cela, un virement en euros arrive en XAF, converti à la parité fixe (1 € = 655,957 FCFA) |
+
+**Configuration minimale pour démarrer** : comptes 0, 1 et 2. Vous couvrez alors les cartes du monde entier
+(diaspora), le Mobile Money (Afrique) et le virement bancaire. PayPal, Wave et crypto s'ajoutent ensuite.
+
+**Règle de prudence** : réglez les reversements des agrégateurs **au plus court** (quotidien ou à
+seuil) et n'y laissez pas dormir d'argent. En septembre 2025, CinetPay a subi une cyberattaque et des
+marchands ont attendu des mois pour récupérer leurs fonds ([TechCabal, février 2026](https://techcabal.com/2026/02/01/cinetpay-cyberattack/)).
+Deux agrégateurs configurés permettent aussi de basculer automatiquement si l'un tombe : l'application
+essaie le suivant dans `PAYMENTS["ROUTING"]`.
+
+### Configurer les comptes dans l'application
+
+- Clés des prestataires : variables `FLUTTERWAVE_*`, `CINETPAY_*`, `PAYPAL_*`… dans `.env.production`
+  (voir `.env.example`).
+- **Coordonnées bancaires du virement** : `BANK_TRANSFER_ACCOUNTS`, un compte par devise acceptée, en JSON :
+
+```
+BANK_TRANSFER_ACCOUNTS=[{"currency":"XAF","holder":"ASSOCIATION …","bank":"…","account_number":"…","bic":"…"},{"currency":"EUR","holder":"ASSOCIATION …","bank":"…","iban":"…","bic":"…"}]
+```
+
+  Champs possibles : `currency`, `holder`, `bank`, `iban`, `bic`, `account_number`, `routing_number`,
+  `bank_code`, `branch_code`, `rib_key`, `address`. Une devise sans compte = le virement n'est pas proposé
+  dans cette devise. Le fichier `.env` de développement contient des coordonnées **fictives**, marquées
+  « exemple, à remplacer ».
+
+---
+
+## 5. Parcours détaillés de l'argent
+
+Chaque parcours suit les mêmes quatre étapes : **vous payez → le prestataire encaisse → l'argent arrive →
+c'est tracé**. Les délais de reversement et les frais dépendent de votre contrat avec chaque prestataire :
+reportez-les ici quand vous les aurez.
+
+### Depuis le Canada ou les États-Unis
+
+**Par carte Visa / Mastercard** (le plus simple)
+
+1. Awa, à Montréal, choisit « Vous donnez depuis : Canada ». Le formulaire propose la devise payable la
+   plus proche : **CAD** si Stripe est configuré, sinon **USD** (Flutterwave encaisse USD, EUR, GBP, XAF…).
+   Sa banque convertit alors ses dollars canadiens.
+2. Elle choisit 50 $, « Carte bancaire », saisit son e-mail. L'application crée le don avec une référence
+   unique (`CF…`, 20 caractères) et l'envoie sur la **page de paiement hébergée** du prestataire.
+3. Elle saisit sa carte chez le prestataire ; sa banque lui demande de confirmer (3-D Secure).
+4. Le prestataire notifie l'application (webhook). L'application **relit elle-même le statut** chez le
+   prestataire et vérifie montant et devise au centime près. Le don passe « payé », une écriture est passée
+   au grand livre, le reçu part par e-mail, la ligne « Awa N. · Canada · 50 $US » apparaît au registre.
+5. Les fonds sont sur le solde marchand Flutterwave (ou Stripe), puis **reversés sur le compte bancaire
+   de l'association**, frais déduits.
+
+**Par PayPal** : même parcours, sur la page PayPal (compte PayPal ou carte). Les fonds arrivent sur le
+compte **PayPal Business** de l'association, puis sont retirés vers le compte bancaire.
+
+**Par virement** : possible (virement international SWIFT vers le compte au Cameroun), mais plus cher et plus
+lent depuis l'Amérique du Nord. Utile pour les gros montants.
+
+### Depuis l'Europe (France, Belgique, Suisse, Allemagne, Royaume-Uni…)
+
+**Par carte ou PayPal** : comme ci-dessus, en **EUR**, **GBP** ou **CHF**. L'euro a une parité fixe avec le
+franc CFA : l'équivalent affiché est exact (hors frais).
+
+**Par virement bancaire**
+
+1. Jean-Paul, à Lyon, choisit « Virement bancaire », 200 €. L'application crée le don « en attente » et lui
+   affiche (et lui envoie par e-mail) : titulaire, banque, IBAN ou numéro de compte, BIC/SWIFT, montant et
+   **la référence à recopier dans le motif**.
+2. Il fait le virement depuis sa banque. Vers un compte au Cameroun, c'est un **virement international
+   SWIFT** (ou SEPA si l'association dispose d'un compte en zone euro). Conseil affiché : choisir les frais
+   **partagés (SHA)**.
+3. Les fonds arrivent sur le compte bancaire de l'association en 1 à 5 jours ouvrés, convertis en XAF à la
+   parité fixe si le compte est en francs CFA.
+4. Le trésorier ouvre l'**Espace association → Virements à rapprocher**, retrouve la ligne grâce à la
+   référence lue sur le relevé, saisit **le montant réellement reçu** (des frais ont pu être prélevés en
+   route) et la référence de l'opération bancaire, puis confirme. Le don est comptabilisé pour le montant
+   reçu, le reçu part, la ligne apparaît au registre.
+5. Sans virement reçu après 21 jours (`BANK_TRANSFER_EXPIRY_DAYS`), le don passe « expiré ». Il reste
+   confirmable si le virement arrive plus tard.
+
+> **Et les services de transfert d'argent ?** (Western Union, WorldRemit, Wise…) Un donateur peut les
+> utiliser **vers le compte bancaire de l'association**, avec la référence dans le motif : c'est alors un
+> virement comme un autre. N'acceptez jamais d'envoi vers un numéro ou un compte personnel.
+
+### Depuis le Cameroun et la zone CEMAC
+
+**Par Orange Money ou MTN MoMo**
+
+1. Christelle, à Douala, choisit « Cameroun », 10 000 FCFA, « Mobile Money ».
+2. Elle est envoyée sur la page de l'agrégateur (CinetPay ou Flutterwave), choisit Orange Money ou MoMo,
+   entre son numéro et **valide sur son téléphone avec son code secret** (que nous ne voyons jamais).
+3. L'agrégateur confirme, l'application vérifie, comptabilise, envoie le reçu, ajoute la ligne au registre.
+4. L'agrégateur reverse sur le compte bancaire de l'association.
+
+**Par carte locale ou virement local** : mêmes parcours que plus haut, en XAF.
+
+### Depuis l'Afrique de l'Ouest (Sénégal, Côte d'Ivoire…)
+
+**Wave** ou **Mobile Money** en **XOF**, via Wave Business ou CinetPay. Le XOF et le XAF ont la même parité
+avec l'euro : l'équivalent en XAF est exact.
+
+### Partout dans le monde, en cryptomonnaie
+
+Le don est libellé en USD ou EUR ; le donateur paie l'équivalent en Bitcoin, USDT, USDC ou Ethereum sur la
+page de NOWPayments (ou de votre serveur BTCPay). Le don n'est compté qu'après confirmation sur la
+blockchain (10 à 60 minutes). Un paiement partiel n'est jamais compté et part en contrôle. Les fonds vont
+sur le portefeuille crypto de l'association, **pas sur le compte bancaire** (voir le cadre réglementaire).
+
+### Ce qui se passe techniquement pour un paiement par carte
+
+```mermaid
+sequenceDiagram
+  participant D as Donateur
+  participant S as Site (Django)
+  participant P as Prestataire
+  participant B as Banque de l'association
+  D->>S: Formulaire (pays, montant, moyen, e-mail)
+  S->>S: Crée le don « en attente » + référence unique
+  S->>P: Crée la session de paiement (montant, devise, référence)
+  P-->>S: URL de paiement hébergée (domaine vérifié)
+  S-->>D: Redirection vers la page du prestataire
+  D->>P: Saisit sa carte, 3-D Secure
+  P-->>S: Webhook signé « paiement réussi »
+  S->>P: Relit le statut avec la clé secrète
+  P-->>S: Statut, montant, devise
+  S->>S: Vérifie montant + devise, passe « payé », écrit au grand livre
+  S-->>D: Reçu par e-mail, ligne au registre public
+  P->>B: Reversement (frais déduits), selon le contrat
+```
+
+---
+
+## 6. Traçabilité : qui a donné quoi, et où est l'argent
+
+Chaque don laisse une trace à cinq endroits, tous reliés par **la même référence** :
+
+| Où | Ce qu'on y trouve | Qui le voit |
+|---|---|---|
+| **Reçu par e-mail** | Référence, montant exact, devise, moyen, cagnotte | Le donateur |
+| **Registre public** de la cagnotte | Nom ou « Anonyme », pays, moyen, montant ou « montant masqué », message | Tout le monde |
+| **Espace association** et **export CSV** | Tout : e-mail, pays, options, référence prestataire, statut | L'équipe |
+| **Grand livre** (comptabilité en partie double) | Une écriture par don, par remboursement, par retrait. **Impossible à modifier ou supprimer** (triggers PostgreSQL) | L'équipe, via l'administration |
+| **Journal d'audit** | Création du don, confirmations, virements confirmés (par qui, montant attendu / reçu, référence bancaire), exports, connexions | L'équipe, via l'administration |
+
+Et chez les prestataires : le tableau de bord Flutterwave / CinetPay / PayPal affiche chaque paiement avec la
+même référence (`tx_ref`, `transaction_id`, `invoice_id`…).
+
+**Procédure de rapprochement conseillée (chaque mois)** :
+
+1. Exportez le registre (CSV) depuis l'espace association.
+2. Exportez les transactions de chaque prestataire et le relevé bancaire du mois.
+3. Vérifiez : chaque don « payé » existe chez le prestataire avec la même référence ; chaque reversement
+   reçu à la banque correspond à la somme des dons du prestataire moins ses frais ; chaque virement direct du
+   relevé a été confirmé dans l'application.
+4. Traitez les dons « à contrôler » (montant incohérent, crypto partielle) dans l'administration.
+5. Archivez les trois fichiers : c'est votre justificatif pour l'assemblée générale et les membres.
+
+La commande `reconcile_payments --check-ledger` vérifie en continu que le grand livre est équilibré ; une
+anomalie est écrite dans le journal.
+
+---
+
+## 7. Démarrage en local
+
+Pré-requis : [uv](https://docs.astral.sh/uv/).
 
 ```powershell
 uv sync
@@ -47,7 +378,7 @@ uv run python manage.py migrate
 ```
 
 ```powershell
-uv run python manage.py seed_demo
+uv run python manage.py seed_demo --contributions
 ```
 
 ```powershell
@@ -63,13 +394,13 @@ uv run python manage.py runserver
 ```
 
 Ouvrez http://127.0.0.1:8000. Le fichier `.env` de développement active le **bac à sable** : un faux
-fournisseur de paiement qui permet de tester tout le parcours (succès, refus, annulation, et même un
-« montant falsifié » pour vérifier que la fraude est détectée). Les e-mails (vérification de compte, reçus)
-s'affichent dans le terminal.
+fournisseur qui permet de tester tout le parcours (succès, refus, annulation, « montant falsifié »). Les
+e-mails s'affichent dans le terminal. `seed_demo --contributions` crée la « Cagnotte générale 2027 »
+(objectif 5 000 000 FCFA), trois cagnottes de projet et des contributions **de démonstration** passées par
+le bac à sable, pour voir le registre rempli. Rien de tout cela n'existe en production.
 
-Le compte administrateur doit activer la double authentification à sa première connexion : c'est obligatoire
-pour l'équipe. On se connecte par le lien « Espace équipe » en bas de page ; les autres membres de l'équipe
-sont créés depuis l'administration (Utilisateurs → ajouter, cocher « Statut équipe »).
+Le compte administrateur active la double authentification à sa première connexion (lien « Espace équipe »
+en bas de page).
 
 ### Tests
 
@@ -77,242 +408,181 @@ sont créés depuis l'administration (Utilisateurs → ajouter, cocher « Statut
 uv run pytest
 ```
 
-150 tests couvrent notamment : signatures de webhooks falsifiées ou rejouées, montants et devises
+164 tests couvrent notamment : signatures de webhooks falsifiées ou rejouées, montants et devises
 incohérents, double comptabilisation, transitions d'état interdites, redirections ouvertes, fichiers
-piégés, règle des quatre yeux sur les retraits, accès réservé à l'équipe, source de taux de change
-douteuse, devise suggérée selon le pays, paiements crypto partiels ou d'une autre boutique, CSRF,
-limitation de débit, en-têtes de sécurité.
+piégés, règle des quatre yeux, virement bancaire (instructions, e-mail, confirmation réservée à l'équipe
+avec double authentification, montant réellement reçu), registre public (anonymat, montants masqués, tri,
+filtre par pays), export CSV (accès, injection de formules), paiements crypto partiels, CSRF, limitation de
+débit, en-têtes de sécurité.
 
 ---
 
-## Architecture
+## 8. Architecture technique
 
 ```
 apps/
-  core/        sécurité transverse : audit immuable, chiffrement, montants, IP client, en-têtes, contrôles
+  core/        sécurité transverse, audit immuable, chiffrement, montants, pays et devises (geo.py),
+               parcours de l'argent par région (flows.py)
   accounts/    comptes de l'équipe (connexion par e-mail, inscriptions publiques fermées)
-  campaigns/   projets de l'association, publication, espace association
-  payments/    dons, fournisseurs, webhooks, grand livre en partie double, retraits,
+  campaigns/   cagnottes, registre des contributions, espace association, export CSV
+  payments/    dons, fournisseurs, webhooks, grand livre en partie double, retraits, virements,
                taux de change et convertisseur
-    providers/ stripe · paypal · flutterwave · cinetpay · wave · nowpayments · btcpay · sandbox
+    providers/ stripe · paypal · flutterwave · cinetpay · wave · nowpayments · btcpay · bank_transfer · sandbox
+templates/     gabarits (carte de la cagnotte, fiche « Contribuer », registre, parcours)
+static/        app.css, app.js, logos des moyens de paiement (img/pay/)
 ```
 
 ### Le parcours d'un don
 
-1. Le donateur choisit montant, devise et moyen de paiement. Le serveur valide le montant (minimum,
-   maximum, multiples de 5 pour le franc CFA) et choisit le fournisseur (`PAYMENTS["ROUTING"]`).
-2. Le don est créé avec une référence imprévisible, puis le fournisseur renvoie une URL de paiement.
-   **Cette URL n'est suivie que si son domaine appartient au fournisseur** (aucune redirection ouverte).
-3. Le donateur paie sur la page hébergée du fournisseur. Nous ne voyons jamais la carte ni le code PIN.
-4. Au retour, ou quand un webhook arrive, **le statut est relu côté serveur** auprès de l'API du
-   fournisseur avec notre clé secrète. Ni les paramètres de l'URL de retour, ni le contenu du webhook ne font
-   foi.
-5. Le montant et la devise confirmés doivent correspondre exactement. Sinon le don est bloqué et marqué
-   « à contrôler », avec une alerte critique dans le journal d'audit.
-6. Le don passe à « payé » sous verrou de ligne. Une écriture équilibrée est passée dans le grand livre
-   avec une clé d'idempotence unique : **un don n'est jamais compté deux fois**, même si dix webhooks
-   arrivent en même temps.
-7. La commande `reconcile_payments`, lancée toutes les 5 minutes, relit les dons en attente au cas où un
-   webhook se serait perdu.
+1. Le donateur choisit pays, montant, devise et moyen. Le serveur valide le montant (minimum, maximum,
+   multiples de 5 pour le franc CFA) et choisit le fournisseur (`PAYMENTS["ROUTING"]`).
+2. Le don est créé avec une référence imprévisible ; le fournisseur renvoie une URL de paiement. **Cette URL
+   n'est suivie que si son domaine appartient au fournisseur.** Pour un virement, l'application affiche ses
+   propres instructions.
+3. Au retour ou à l'arrivée d'un webhook, **le statut est relu côté serveur** avec notre clé secrète. Ni
+   l'URL de retour ni le contenu du webhook ne font foi.
+4. Montant et devise confirmés doivent correspondre exactement, sinon le don est bloqué « à contrôler ».
+5. Passage à « payé » sous verrou de ligne, écriture équilibrée au grand livre avec clé d'idempotence :
+   **un don n'est jamais compté deux fois**.
+6. `reconcile_payments` relit les dons en attente toutes les 5 minutes.
 
 ### Le parcours d'un retrait (règle des quatre yeux)
 
-Les fonds restent chez les prestataires (CinetPay, Flutterwave…) jusqu'à ce que l'association les vire sur
-ses propres comptes. Chaque retrait est enregistré dans l'application pour garder des soldes exacts :
+1. Un membre de l'équipe enregistre le retrait (double authentification obligatoire). Le montant ne peut pas
+   dépasser le solde disponible. Les coordonnées (IBAN, numéro Mobile Money, adresse crypto) sont
+   **chiffrées** (Fernet).
+2. Un **autre membre** l'approuve dans l'administration.
+3. Après le virement, une personne **différente de celle qui a approuvé** saisit la référence et confirme.
 
-1. Un membre de l'équipe enregistre le retrait depuis l'espace association (double authentification
-   obligatoire). Le montant ne peut pas dépasser le solde disponible, déduction faite des retraits en cours.
-   Les coordonnées (numéro Mobile Money, IBAN…) sont **chiffrées** (Fernet, rotation des clés possible).
-2. Un **autre membre** l'**approuve** dans l'administration.
-3. Après le virement chez le prestataire, une personne **différente de celle qui a approuvé** saisit la
-   référence et confirme. L'écriture comptable est alors passée.
-
-Chaque consultation des coordonnées déchiffrées est tracée. Tant qu'une seule personne gère l'association,
-`PAYOUT_FOUR_EYES=False` permet de tout faire seul ; chaque étape reste tracée, et le journal d'audit indique
-que la règle était désactivée. Réactivez-la dès qu'un trésorier vous rejoint.
+Tant qu'une seule personne gère l'association, `PAYOUT_FOUR_EYES=False` permet de tout faire seul ; le
+journal d'audit l'indique. Réactivez la règle dès qu'un trésorier vous rejoint.
 
 ### Devises, taux de change et convertisseur
 
-- Un don est **toujours débité dans la devise choisie par le donateur**, au montant exact qu'il a saisi. Les
-  taux de change ne servent qu'à l'affichage : convertisseur, équivalent en francs CFA sous le montant,
-  progression des projets qui reçoivent des dons en plusieurs devises. Ils n'entrent jamais dans la comptabilité.
-- La commande `update_exchange_rates` (lancée chaque jour par le service `rates` de Docker Compose) récupère
-  les taux auprès d'ExchangeRate-API. La réponse est refusée si la parité fixe EUR/XAF (655,957) n'est pas
-  respectée. Une variation de plus de 50 % en un jour est également refusée, sauf avec `--force`. Les parités
-  fixes du franc CFA ne sont jamais écrasées.
-- La devise présélectionnée vient du pays du donateur : en-tête `CF-IPCountry` si le site est derrière
-  Cloudflare, sinon la langue du navigateur (fr-CA → CAD, en-US → USD, fr-FR → EUR). Si cette devise n'est pas
-  payable, une devise proche est proposée (EUR en Europe, USD ailleurs, franc CFA en Afrique).
-- Les limites par don et les montants suggérés de chaque devise sont dans `apps/core/money.py`. Une devise de
-  paiement de plus = une ligne, plus son ajout dans la liste du prestataire concerné.
+- Un don est **toujours débité dans la devise choisie**, au montant exact saisi. Les taux ne servent qu'à
+  l'affichage (équivalent, progression, convertisseur), jamais à la comptabilité.
+- `update_exchange_rates` refuse une réponse qui ne respecte pas la parité EUR/XAF (655,957) ou qui varie de
+  plus de 50 % en un jour (sauf `--force`).
+- Limites par don et montants suggérés : `apps/core/money.py`.
 
 ---
 
-## Mesures de sécurité
+## 9. Sécurité
 
 **Paiements**
-- Aucune donnée de carte sur nos serveurs : pages hébergées par les fournisseurs (périmètre PCI DSS minimal, SAQ A).
-- Le statut est toujours vérifié côté serveur, avec contrôle du montant et de la devise.
-- Webhooks authentifiés (Stripe : signature HMAC ; PayPal : vérification par l'API PayPal ; Wave : HMAC-SHA256
-  avec fenêtre anti-rejeu de 5 minutes ; Flutterwave : secret hash comparé en temps constant ; CinetPay :
-  HMAC optionnel), dédupliqués et limités en taille.
-- Machine à états : un don payé ne redevient jamais « échoué », seul le remboursement est possible.
-- Montants en entiers, en unités mineures. Aucun nombre flottant.
-- Création et capture idempotentes chez les fournisseurs (`Idempotency-Key`, `PayPal-Request-Id`).
+- Aucune donnée de carte sur nos serveurs : pages hébergées par les fournisseurs (PCI DSS SAQ A).
+- Statut vérifié côté serveur avec contrôle du montant et de la devise.
+- Webhooks authentifiés (signatures HMAC, vérification par API), dédupliqués, limités en taille.
+- Machine à états : un don payé ne redevient jamais « échoué ».
+- Montants en entiers (unités mineures), jamais de flottants.
+- Virements confirmés uniquement par l'équipe, avec double authentification, et tracés.
 
 **Comptabilité**
-- Grand livre en partie double, chaque écriture équilibrée par devise.
-- Écritures et journal d'audit **immuables** : refus au niveau de l'ORM et **triggers PostgreSQL** qui
-  interdisent `UPDATE` et `DELETE`.
-- `reconcile_payments --check-ledger` vérifie l'équilibre global en continu.
+- Grand livre en partie double, écritures et journal d'audit **immuables** (ORM + triggers PostgreSQL).
 
 **Comptes**
-- Argon2 pour les mots de passe (12 caractères minimum, liste des mots de passe courants refusée).
-- Double authentification obligatoire pour l'équipe ; la connexion à l'admin passe forcément par allauth.
-- E-mail vérifié obligatoire, anti-énumération des comptes, champ piège contre les robots.
-- Sessions de 8 h maximum, cookies `__Host-`, `Secure`, `HttpOnly`, `SameSite=Lax`.
+- Argon2, double authentification obligatoire pour l'équipe, sessions de 8 h, cookies `__Host-`.
 
 **Application web**
-- CSP stricte : aucun script ni style en ligne, aucune ressource tierce (sauf Turnstile s'il est activé),
-  `frame-ancestors 'none'`.
-- HSTS 1 an, redirection HTTPS, `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy`, COOP, CORP.
-- Limitation de débit : dons (8/min et 40/h par IP), webhooks, retraits, création de projets, connexion.
-- CAPTCHA Cloudflare Turnstile en option, contre le « card testing ».
-- Pages connectées jamais mises en cache (`Cache-Control: no-store`).
-- IP client lue correctement derrière un proxy (entrée de droite de `X-Forwarded-For`).
-- URLs de retour et de webhook construites depuis `SITE_URL`, jamais depuis l'en-tête `Host`.
-
-**Fichiers**
-- Vérification des « magic bytes » et décodage réel des images ; protection contre les bombes de
-  décompression.
-- Images publiques ré-encodées en JPEG : métadonnées EXIF et GPS supprimées, contenus piégés neutralisés.
+- CSP stricte : aucun script ni style en ligne, aucune ressource tierce (sauf Turnstile s'il est activé).
+- HSTS, `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy`, COOP, CORP.
+- Limitation de débit sur les dons, webhooks, retraits, confirmations de virement, exports, connexion.
+- Export CSV protégé contre l'injection de formules.
 
 **Production**
-- Le démarrage échoue si la configuration est dangereuse : bac à sable actif, `SITE_URL` sans HTTPS, clé de
-  chiffrement absente.
-- Conteneurs en lecture seule, sans privilèges (`cap_drop: ALL`, `no-new-privileges`), utilisateur non root.
-- `security.txt` et `robots.txt` fournis, URL de l'admin personnalisable.
+- Le démarrage échoue si la configuration est dangereuse (bac à sable actif, `SITE_URL` sans HTTPS, clé de
+  chiffrement absente…).
+- Conteneurs en lecture seule, sans privilèges, utilisateur non root.
 
 ---
 
-## Fournisseurs de paiement : quoi ouvrir, selon votre pays
+## 10. Configurer les fournisseurs de paiement
 
-| Moyen | Fournisseur(s) dans l'app | Devises | Remarques |
-|---|---|---|---|
-| Visa, Mastercard, Amex, Apple/Google Pay | **Stripe** → Flutterwave → CinetPay | Stripe : 37 devises (CAD, USD, EUR, GBP, CHF, XAF…) ; Flutterwave : USD, EUR, GBP, XAF, XOF et devises africaines ; CinetPay : XAF, XOF, USD | Stripe exige une entité dans un pays pris en charge (pas le Cameroun ni le Sénégal) et plafonne un paiement à 8 chiffres : au-delà, le don passe par le prestataire suivant |
-| PayPal | **PayPal** | 17 devises dont USD, CAD, EUR, GBP, CHF | PayPal ne prend pas en charge XAF/XOF. La réception sur un compte camerounais reste incertaine : à confirmer auprès de PayPal |
-| Orange Money, MTN MoMo, Moov | **CinetPay** → Flutterwave | XAF, XOF (+ CDF, GNF, GHS, KES, UGX, RWF, TZS, ZMW) | Les deux couvrent le Cameroun ; Flutterwave couvre aussi le Ghana, l'Afrique de l'Est et M-Pesa |
-| Wave | **Wave Business** → CinetPay | devise de votre compte (`WAVE_CURRENCIES`) : XAF au Cameroun, XOF ailleurs | Au Cameroun, Wave opère via la CBC : API marchande à négocier directement |
-| Cryptomonnaies | **NOWPayments** → BTCPay Server | facture en USD, EUR, GBP, CAD, CHF (`NOWPAYMENTS_CURRENCIES`, `BTCPAY_CURRENCIES`) ; le donateur paie en crypto | Voir la section ci-dessous |
+| Moyen | Fournisseur(s) dans l'app, par ordre | Devises |
+|---|---|---|
+| Visa, Mastercard, Apple/Google Pay | Stripe → Flutterwave → CinetPay | Stripe : 37 devises ; Flutterwave : USD, EUR, GBP, XAF, XOF et devises africaines ; CinetPay : XAF, XOF, USD |
+| PayPal | PayPal | 17 devises dont USD, CAD, EUR, GBP, CHF (pas XAF/XOF) |
+| Orange Money, MTN MoMo, Moov | CinetPay → Flutterwave | XAF, XOF (+ CDF, GNF, GHS, KES, UGX, RWF, TZS, ZMW) |
+| Wave | Wave Business → CinetPay | XAF ou XOF selon le compte |
+| Virement bancaire | `bank_transfer` (sans intermédiaire) | Devises de `BANK_TRANSFER_ACCOUNTS` |
+| Cryptomonnaies | NOWPayments → BTCPay Server | Facture en USD, EUR, GBP, CAD, CHF |
 
-**Pour la diaspora au Canada, aux États-Unis et en Europe**, la carte bancaire est le moyen le plus simple :
-sans entité à l'étranger (donc sans Stripe), Flutterwave ou CinetPay encaissent les cartes internationales en
-USD, EUR ou XAF. La banque du donateur convertit alors depuis sa devise. Le formulaire bascule
-automatiquement sur la devise payable la plus proche.
-
-L'ordre de préférence se règle dans `config/settings.py` (`PAYMENTS["ROUTING"]`). Un fournisseur n'est
-proposé que si ses clés sont configurées **et** qu'il accepte la devise choisie. L'interface n'affiche donc
-jamais un moyen de paiement indisponible.
-
-**Configuration minimale conseillée pour démarrer depuis le Cameroun** : CinetPay (Mobile Money + cartes en
-XAF/XOF) et Flutterwave (cartes internationales + Mobile Money). Ajoutez Stripe et PayPal si vous disposez
-d'une entité à l'étranger (France, États-Unis…) pour la diaspora.
-
-Pour chaque fournisseur, déclarez l'URL de webhook : `https://VOTRE_DOMAINE/webhooks/<nom>/`
-(`stripe`, `paypal`, `flutterwave`, `cinetpay`, `wave`, `btcpay`). NOWPayments reçoit cette URL
-automatiquement à chaque facture.
+Un fournisseur n'est proposé que si ses clés sont configurées **et** qu'il accepte la devise : l'interface
+n'affiche jamais un moyen indisponible. URL de webhook à déclarer chez chacun :
+`https://VOTRE_DOMAINE/webhooks/<nom>/` (`stripe`, `paypal`, `flutterwave`, `cinetpay`, `wave`, `btcpay`).
 
 ### Dons en cryptomonnaies
 
-Le montant du don est toujours fixé dans une devise classique (dollar, euro…). Le donateur paie
-l'équivalent en crypto au cours du moment, sur la page du prestataire. La comptabilité reste donc dans la
-devise du don.
-
-- **NOWPayments** (conseillé pour démarrer) : Bitcoin, USDT, USDC, Ethereum et plus de 300 actifs, environ
-  0,5 % de frais. Les fonds sont envoyés vers le portefeuille de l'association. Créez la clé d'API et la
-  **clé IPN** (`NOWPAYMENTS_IPN_SECRET`), qui est obligatoire : NOWPayments ne renvoie aucun identifiant au
-  retour du donateur, la confirmation arrive uniquement par la notification signée.
-- **BTCPay Server** : logiciel libre, auto-hébergé (ou chez un hébergeur BTCPay). Bitcoin et Lightning,
-  sans intermédiaire ni commission. Créez une clé d'API limitée à votre boutique, avec les permissions
-  `btcpay.store.cancreateinvoice` et `btcpay.store.canviewinvoices`, et un webhook signé.
-
-Sécurité : la notification (signature HMAC-SHA512 chez NOWPayments, HMAC-SHA256 chez BTCPay) ne fait que
-déclencher la relecture du paiement avec la clé d'API. Le paiement doit porter la référence du don et son prix
-exact, et chez BTCPay appartenir à votre boutique. Un don n'est compté qu'une fois la transaction terminée
-sur la blockchain. Un paiement partiel, en retard, en trop ou marqué payé à la main est **signalé à
-l'équipe** (« à contrôler ») et un paiement partiel n'est jamais compté. Les retraits depuis un portefeuille
-crypto s'enregistrent comme les autres (« Portefeuille crypto »).
+- **NOWPayments** : plus de 300 actifs. La **clé IPN** (`NOWPAYMENTS_IPN_SECRET`) est obligatoire.
+- **BTCPay Server** : libre, auto-hébergé, Bitcoin et Lightning. Clé d'API limitée à la boutique
+  (`btcpay.store.cancreateinvoice`, `btcpay.store.canviewinvoices`) et webhook signé.
 
 ### Points à valider avec vos comptes réels
 
-Les intégrations suivent les documentations officielles. Trois points n'ont pas pu être confirmés en ligne
-(documentation inaccessible ou incomplète) et sont à vérifier en mode test chez le fournisseur :
-
-- **CinetPay** : l'ordre des champs du jeton HMAC `x-token`. La vérification est désactivée par défaut
-  (`CINETPAY_VERIFY_HMAC=False`), ce qui reste sûr : la notification ne fait que déclencher la relecture du
-  statut via `/v2/payment/check`. Activez-la une fois testée sur une vraie notification.
-- **Flutterwave** : l'endpoint `verify_by_reference` (utilisé seulement si l'identifiant de transaction est
-  inconnu) et les valeurs `payment_options` du Mobile Money francophone.
-- **Wave** : la disponibilité de l'API Checkout pour votre pays et votre compte.
-- **NOWPayments** : l'adresse de leur environnement de test (`NOWPAYMENTS_API_URL`) et la liste exacte des
-  devises acceptées pour libeller une facture. La signature IPN suit leur documentation (corps JSON trié par
-  clés, HMAC-SHA512) : à confirmer sur une vraie notification de test.
+- **CinetPay** : l'ordre des champs du jeton HMAC `x-token` (vérification désactivée par défaut, ce qui reste
+  sûr puisque le statut est relu par l'API).
+- **Flutterwave** : l'acceptation des cartes étrangères et les délais de reversement en XAF pour un compte
+  camerounais (licence obtenue en juin 2025 avec Ecobank : [fintech.global](https://fintech.global/2025/06/27/flutterwave-expands-licensed-payments-in-cameroon/)).
+- **PayPal** : la possibilité de retirer les fonds d'un compte Business camerounais vers une banque locale.
+- **Wave** : l'accès à l'API Checkout pour votre compte ([Écomatin](https://ecomatin.net/paiements-wave-debarque-au-cameroun-grace-a-un-deal-avec-cbc)).
+- **NOWPayments** : l'environnement de test et les devises de facturation.
 
 ---
 
-## Déploiement en production
+## 11. Déploiement en production
 
-1. Un serveur (VPS) avec Docker, et un nom de domaine qui pointe dessus.
+1. Un serveur (VPS) avec Docker et un nom de domaine qui pointe dessus.
 2. Copiez `.env.example` en `.env.production` et remplissez-le : clé secrète, `SITE_URL` en https, clés de
-   chiffrement (`uv run python manage.py generate_encryption_key`), e-mail SMTP, clés des fournisseurs.
-   Mettez `POSTGRES_PASSWORD` et `DOMAIN` dans l'environnement ou dans un fichier `.env` lu par Compose.
-3. Lancez :
-
-```powershell
-docker compose up -d --build
-```
-
-```powershell
-docker compose exec web python manage.py createsuperuser
-```
-
-4. Déclarez les URL de webhook chez chaque fournisseur.
-5. Sauvegardez **à part** les clés `FIELD_ENCRYPTION_KEYS` : sans elles, les coordonnées bancaires
-   chiffrées deviennent illisibles.
-6. Mettez en place une sauvegarde chiffrée et quotidienne de PostgreSQL et du volume `media`.
-
-Compose démarre aussi deux services d'arrière-plan : `reconcile` (relit les paiements en attente toutes les
-5 minutes) et `rates` (met à jour les taux de change une fois par jour).
+   chiffrement (`uv run python manage.py generate_encryption_key`), SMTP, clés des fournisseurs,
+   `BANK_TRANSFER_ACCOUNTS`, `ORGANIZATION_NAME`. Mettez `POSTGRES_PASSWORD` et `DOMAIN` dans
+   l'environnement de Compose.
+3. `docker compose up -d --build`, puis créez le premier compte de l'équipe.
+4. Déclarez les URL de webhook chez chaque fournisseur ; réglez les reversements vers le compte bancaire.
+5. Sauvegardez **à part** les clés `FIELD_ENCRYPTION_KEYS`.
+6. Sauvegarde chiffrée quotidienne de PostgreSQL et du volume `media`.
 
 ---
 
-## Cadre réglementaire (à faire valider par un juriste)
+## 12. Design
 
-- **Zone CEMAC (Cameroun…)** : le règlement n°01/24/CEMAC/UMAC/COBAC du 20 décembre 2024 encadre le
-  financement participatif **pour le compte de tiers** (agrément COSUMAF). Une association qui collecte des dons
-  pour ses propres projets relève plutôt du régime des associations et de l'appel public à la générosité :
-  faites confirmer ce point avec vos statuts.
-- Passer par des **prestataires de paiement agréés** (CinetPay, Flutterwave, Stripe, PayPal…) évite de
-  détenir vous-même les fonds, mais ne dispense pas des obligations de vérification d'identité (KYC) et de
-  lutte contre le blanchiment (LBC/FT).
-- **Cryptomonnaies en zone CEMAC** : en mai 2022, la COBAC a interdit aux banques et établissements
-  assujettis de détenir, échanger ou convertir des cryptomonnaies (décision de 2022 : vérifiez qu'elle est
-  toujours en vigueur). Une association n'est pas une banque, mais
-  la conversion des cryptos en francs CFA par les circuits bancaires locaux reste fermée. Faites valider
-  l'option crypto par un juriste avant de l'activer, et prévoyez de garder ou convertir les fonds hors zone
-  CEMAC (NOWPayments peut verser les fonds dans une autre crypto que celle du donateur, par exemple un
-  stablecoin).
-- Données personnelles : loi camerounaise n°2024/017 sur la protection des données, RGPD si vous visez des
-  donateurs européens.
-- Les pages « Confidentialité » et « Conditions » sont provisoires : les conditions générales seront rédigées à
-  partir des documents de l'association.
+L'interface suit la direction « circuit imprimé de la solidarité » : la cagnotte est une carte électronique,
+les pays des donateurs sont des connecteurs, chaque moyen de paiement est une piste de cuivre qui mène au
+compte de l'association. Le système complet (couleurs, typographie, composants, règles) est décrit dans
+[DESIGN.md](DESIGN.md).
+
+- Logos des moyens de paiement : `static/img/pay/`. Visa, Mastercard, PayPal, Apple Pay, Google Pay,
+  Bitcoin, Tether et Ethereum viennent de [Simple Icons](https://simpleicons.org/) (licence CC0) ;
+  Orange Money, MTN MoMo et Wave sont des tuiles typographiques aux couleurs des marques, à remplacer par
+  les logos officiels fournis par chaque opérateur une fois les contrats signés (leurs chartes encadrent
+  l'usage des logos).
+- Polices prévues : Chakra Petch, Atkinson Hyperlegible Next et Atkinson Hyperlegible Mono (licence OFL), à
+  auto-héberger dans `static/fonts/`. En attendant, des polices système proches s'affichent.
+- L'identité (nom, logo puce + cœur, couleurs) est **provisoire** : changez le nom avec `ORGANIZATION_NAME`
+  et le logo dans `templates/includes/logo.svg`.
 
 ---
 
-## Pistes d'évolution
+## 13. Cadre réglementaire (à faire valider par un juriste)
+
+- **Zone CEMAC** : le règlement n°01/24/CEMAC/UMAC/COBAC du 20 décembre 2024 encadre le financement
+  participatif **pour le compte de tiers**. Une association qui collecte pour ses propres projets relève
+  plutôt du régime des associations et de l'appel à la générosité publique : faites confirmer ce point.
+- Passer par des prestataires agréés évite de détenir vous-même les fonds, mais ne dispense pas des
+  obligations de vérification d'identité et de lutte contre le blanchiment.
+- **Cryptomonnaies** : en mai 2022, la COBAC a interdit aux banques et établissements assujettis de
+  détenir, échanger ou convertir des crypto-actifs (vérifiez que la décision est toujours en vigueur). La
+  conversion en francs CFA par les circuits bancaires locaux reste fermée : faites valider l'option crypto
+  avant de l'activer.
+- **Données personnelles** : loi camerounaise n°2024/017, RGPD pour les donateurs européens.
+- Les pages « Confidentialité » et « Conditions » sont provisoires. Elles seront rédigées à partir des
+  documents de l'association, et sont **exigées par les agrégateurs** pour ouvrir un compte marchand.
+
+---
+
+## 14. Pistes d'évolution
 
 - Versements automatiques via les API de transfert (Flutterwave Transfers, MTN MoMo Disbursements).
-- Remboursements depuis l'admin, via les API des fournisseurs.
-- File de tâches (Celery) pour les envois d'e-mails et la réconciliation à fort volume.
-- Version anglaise de l'interface (le code est prêt pour l'internationalisation).
-- Reçus fiscaux pour les donateurs de pays où les dons à une association ouvrent droit à déduction.
+- Import du relevé bancaire (CSV) pour rapprocher les virements automatiquement par la référence.
+- Remboursements depuis l'administration, via les API des fournisseurs.
+- Version anglaise (diaspora anglophone du Canada, des États-Unis et du Royaume-Uni).
+- Reçus fiscaux pour les pays où les dons ouvrent droit à déduction.

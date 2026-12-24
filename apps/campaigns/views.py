@@ -24,20 +24,24 @@ def featured_campaign() -> Campaign | None:
 
 
 def home(request):
+    from apps.core.flows import region_for_country, regions_with_routes
+    from apps.core.geo import guess_country
+    from apps.core.views import available_route_codes
     from apps.payments.converter import converter_context
-    from apps.payments.routing import method_available
 
-    projects = list(Campaign.objects.filter(status=Campaign.Status.ACTIVE)[:6])
-    response = render(
-        request,
-        "core/home.html",
-        {
-            "projects": projects,
-            "featured": projects[0] if projects else None,
-            "converter": converter_context(request),
-            "crypto_available": method_available("crypto"),
-        },
-    )
+    featured = featured_campaign()
+    projects = list(Campaign.objects.filter(status=Campaign.Status.ACTIVE).exclude(pk=getattr(featured, "pk", None))[:6])
+    context = detail_context(request, featured) if featured else {}
+    routes = available_route_codes()
+    context.update({
+        "projects": projects,
+        "featured": featured,
+        "converter": converter_context(request),
+        "crypto_available": "crypto" in routes,
+        "regions": regions_with_routes(routes),
+        "current_region": region_for_country(guess_country(request)),
+    })
+    response = render(request, "core/home.html", context)
     patch_vary_headers(response, ["Accept-Language"])
     return response
 
@@ -49,7 +53,7 @@ def donate_shortcut(request):
 
 
 def campaign_list(request):
-    qs = Campaign.objects.filter(status=Campaign.Status.ACTIVE)
+    qs = Campaign.objects.filter(status=Campaign.Status.ACTIVE).order_by("-is_featured", "-published_at")
     q = request.GET.get("q", "").strip()[:80]
     category = request.GET.get("categorie", "")
     if q:
@@ -71,7 +75,54 @@ def _visible_campaign(request, slug) -> Campaign:
     return campaign
 
 
+CONTRIBUTORS_SHOWN = 30
+
+
+def contributors(campaign: Campaign, *, sort: str = "recent", country: str = "") -> dict:
+    """Liste publique « qui a mis quoi », dans le respect de l'anonymat et des montants masqués."""
+    from apps.core.geo import country_name, flag
+    from apps.payments.rates import convert
+
+    qs = campaign.donations.filter(status="succeeded")
+    countries = sorted({c for c in qs.values_list("donor_country", flat=True) if c})
+    if country:
+        qs = qs.filter(donor_country=country)
+    rows = []
+    for d in qs.order_by("-paid_at")[:500]:
+        try:
+            weight = convert(d.amount_minor, d.currency, campaign.currency)
+        except Exception:  # taux manquant : classé en dernier, jamais d'erreur à l'affichage
+            weight = 0
+        rows.append({
+            "name": d.public_name,
+            "initial": (d.public_name or "?")[:1].upper(),
+            "country": d.donor_country,
+            "country_name": country_name(d.donor_country),
+            "flag": flag(d.donor_country),
+            "amount_minor": None if d.hide_amount else d.amount_minor,
+            "currency": d.currency,
+            "message": d.message,
+            "in_honor_of": d.in_honor_of,
+            "method": d.get_method_display(),
+            "paid_at": d.paid_at,
+            "weight": weight,
+        })
+    if sort == "montant":
+        rows.sort(key=lambda r: (r["amount_minor"] is not None, r["weight"]), reverse=True)
+    return {
+        "rows": rows[:CONTRIBUTORS_SHOWN],
+        "total": len(rows),
+        "countries": [{"code": c, "name": country_name(c), "flag": flag(c)} for c in countries],
+        "sort": sort,
+        "country": country,
+    }
+
+
 def detail_context(request, campaign: Campaign, form=None) -> dict:
+    from django.conf import settings
+    from django.utils import timezone
+
+    from apps.core.geo import COUNTRY_NAMES, currency_for_country
     from apps.payments.forms import DonationForm
     from apps.payments.rates import rate_table
     from apps.payments.routing import METHODS, methods_by_currency
@@ -81,20 +132,41 @@ def detail_context(request, campaign: Campaign, form=None) -> dict:
     payable = [code for code, methods in by_currency.items() if methods]
     table = rate_table()
     rates = {code: str(table[code]) for code in set(payable) | {campaign.currency} if code in table}
-    recent = campaign.donations.filter(status="succeeded").order_by("-paid_at")[:8]
+    sort = "montant" if request.GET.get("tri") == "montant" else "recent"
+    country = request.GET.get("pays", "").upper()[:2]
+    people = contributors(campaign, sort=sort, country=country if country in COUNTRY_NAMES else "")
+    from apps.core.flows import REGIONS, ROUTES, STEP_TITLES, region_for_country, regions_with_routes
+
+    days_left = None
+    if campaign.ends_at:
+        days_left = max(0, (campaign.ends_at - timezone.now()).days)
+    progress = campaign.progress()
+    initial_country = form["donor_country"].value() or ""
     user = request.user
     return {
         "campaign": campaign,
         "form": form,
-        "progress": campaign.progress(),
+        "progress": progress,
+        "board_regions": REGIONS,
+        "current_region": region_for_country(initial_country),
+        "journey_steps": list(zip(STEP_TITLES, ROUTES["card"]["short"])),
         "donors_count": campaign.donors_count(),
-        "recent_donations": recent,
+        "contributors": people,
+        "countries_count": len(people["countries"]),
+        "days_left": days_left,
+        "share_url": settings.SITE_URL + campaign.get_absolute_url(),
         "methods": METHODS,
         "donation_config": {
             "methods": by_currency,
             "presets": {code: list(CURRENCIES[code].suggested) for code in payable},
             "rates": rates,
             "reference": campaign.currency,
+            # « Vous donnez depuis » : devise proposée pour chaque pays.
+            "countryCurrency": {c: currency_for_country(c, payable, campaign.currency) for c in COUNTRY_NAMES},
+            "countryRegion": {c: region_for_country(c) for c in COUNTRY_NAMES},
+            "countryNames": COUNTRY_NAMES,
+            "routes": {code: {"label": r["label"], "steps": list(r["short"]), "delay": r["delay"]} for code, r in ROUTES.items()},
+            "stepTitles": list(STEP_TITLES),
         },
         "can_manage": user.is_staff and user.has_perm("campaigns.change_campaign"),
     }
@@ -200,9 +272,50 @@ def dashboard(request):
             "recent_donations": succeeded.select_related("campaign").order_by("-paid_at")[:10],
             "to_review": Donation.objects.filter(needs_review=True).count(),
             "payouts": Payout.objects.select_related("campaign", "requested_by")[:20],
+            "pending_transfers": Donation.objects.filter(
+                method="bank_transfer", status__in=[Donation.Status.PENDING, Donation.Status.EXPIRED]
+            ).select_related("campaign").order_by("created_at")[:50],
             "mfa_enabled": is_mfa_enabled(request.user),
             "rates_updated": last_update(),
             "four_eyes": four_eyes(),
             "home_currency": settings.HOME_CURRENCY,
         },
     )
+
+
+# --- Export du registre (équipe) ------------------------------------------------
+def _csv_safe(value) -> str:
+    """Neutralise les formules quand le fichier est ouvert dans un tableur (injection CSV)."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+@team_required("payments.view_donation")
+@ratelimit(key="user", rate="20/h", block=True)
+def donations_export(request):
+    import csv
+
+    from django.http import HttpResponse
+
+    from apps.core.money import format_money
+    from apps.payments.models import Donation
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="registre-dons-{timezone.now():%Y%m%d}.csv"'
+    response.write("\ufeff")  # BOM : accents corrects à l'ouverture dans Excel
+    writer = csv.writer(response, delimiter=";")
+    writer.writerow([
+        "Référence", "Date de paiement", "Cagnotte", "Montant", "Devise", "Montant lisible", "Moyen", "Prestataire",
+        "Réf. prestataire", "Nom", "E-mail", "Pays", "Anonyme", "Montant masqué", "Au nom de", "Message", "À contrôler",
+    ])
+    qs = Donation.objects.filter(status=Donation.Status.SUCCEEDED).select_related("campaign").order_by("paid_at")
+    for d in qs.iterator():
+        writer.writerow([_csv_safe(v) for v in (
+            d.reference, d.paid_at and d.paid_at.isoformat(), d.campaign.title, d.amount_minor, d.currency,
+            format_money(d.amount_minor, d.currency), d.get_method_display(), d.get_provider_display(),
+            d.provider_payment_id, d.donor_name, d.donor_email, d.donor_country, "oui" if d.is_anonymous else "non",
+            "oui" if d.hide_amount else "non", d.in_honor_of, d.message, "oui" if d.needs_review else "non",
+        )])
+    log_event("donations.exported", request=request, count=qs.count())
+    return response
+

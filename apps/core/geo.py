@@ -52,7 +52,10 @@ def guess_country(request) -> str:
 
 def suggest_currency(request, available: list[str], fallback: str) -> str:
     """Devise du pays du donateur si on peut la payer, sinon une devise proche, sinon `fallback`."""
-    country = guess_country(request)
+    return currency_for_country(guess_country(request), available, fallback)
+
+
+def currency_for_country(country: str, available: list[str], fallback: str) -> str:
     candidates = []
     if country in COUNTRY_CURRENCY:
         candidates.append(COUNTRY_CURRENCY[country])
@@ -63,3 +66,55 @@ def suggest_currency(request, available: list[str], fallback: str) -> str:
         if code in available:
             return code
     return available[0] if available else fallback
+
+
+# ---------------------------------------------------------------------------
+# Pays proposés dans « Payer depuis » (diaspora d'abord, puis Afrique, puis le reste)
+# ---------------------------------------------------------------------------
+COUNTRY_NAMES = {
+    # Diaspora : Amérique du Nord et Europe
+    "CA": "Canada", "US": "États-Unis", "FR": "France", "BE": "Belgique", "CH": "Suisse", "DE": "Allemagne",
+    "GB": "Royaume-Uni", "IT": "Italie", "ES": "Espagne", "PT": "Portugal", "NL": "Pays-Bas", "LU": "Luxembourg",
+    "IE": "Irlande", "AT": "Autriche", "SE": "Suède", "NO": "Norvège", "DK": "Danemark", "FI": "Finlande",
+    "PL": "Pologne", "CZ": "Tchéquie", "RO": "Roumanie", "GR": "Grèce", "TR": "Turquie", "MC": "Monaco",
+    # Afrique
+    "CM": "Cameroun", "GA": "Gabon", "CG": "Congo", "CD": "RD Congo", "TD": "Tchad", "CF": "Centrafrique",
+    "GQ": "Guinée équatoriale", "SN": "Sénégal", "CI": "Côte d'Ivoire", "BF": "Burkina Faso", "ML": "Mali",
+    "NE": "Niger", "TG": "Togo", "BJ": "Bénin", "GN": "Guinée", "NG": "Nigeria", "GH": "Ghana", "KE": "Kenya",
+    "RW": "Rwanda", "UG": "Ouganda", "TZ": "Tanzanie", "ZM": "Zambie", "ZA": "Afrique du Sud", "MA": "Maroc",
+    "DZ": "Algérie", "TN": "Tunisie", "EG": "Égypte",
+    # Reste du monde
+    "MX": "Mexique", "BR": "Brésil", "HT": "Haïti", "AE": "Émirats arabes unis", "SA": "Arabie saoudite",
+    "QA": "Qatar", "IL": "Israël", "CN": "Chine", "HK": "Hong Kong", "JP": "Japon", "IN": "Inde",
+    "SG": "Singapour", "AU": "Australie", "NZ": "Nouvelle-Zélande",
+}
+
+COUNTRY_GROUPS = (
+    ("Amérique du Nord", ("CA", "US")),
+    ("Europe", ("FR", "BE", "CH", "DE", "GB", "IT", "ES", "PT", "NL", "LU", "IE", "AT", "SE", "NO", "DK", "FI",
+                "PL", "CZ", "RO", "GR", "TR", "MC")),
+    ("Afrique centrale", ("CM", "GA", "CG", "CD", "TD", "CF", "GQ")),
+    ("Afrique de l'Ouest", ("SN", "CI", "BF", "ML", "NE", "TG", "BJ", "GN", "NG", "GH")),
+    ("Reste de l'Afrique", ("KE", "RW", "UG", "TZ", "ZM", "ZA", "MA", "DZ", "TN", "EG")),
+    ("Reste du monde", ("MX", "BR", "HT", "AE", "SA", "QA", "IL", "CN", "HK", "JP", "IN", "SG", "AU", "NZ")),
+)
+
+
+def flag(code: str) -> str:
+    """Drapeau emoji à partir du code ISO (lettres régionales Unicode)."""
+    code = (code or "").upper()
+    if len(code) != 2 or not code.isalpha():
+        return ""
+    return "".join(chr(0x1F1E6 + ord(c) - ord("A")) for c in code)
+
+
+def country_name(code: str) -> str:
+    return COUNTRY_NAMES.get((code or "").upper(), code or "")
+
+
+def country_choices() -> list:
+    """Choix groupés pour un <select> Django."""
+    return [("", "Choisir un pays")] + [
+        (group, [(c, COUNTRY_NAMES[c]) for c in codes]) for group, codes in COUNTRY_GROUPS
+    ]
+

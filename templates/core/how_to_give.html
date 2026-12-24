@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Comment donner depuis votre pays{% endblock %}
+{% block meta_description %}Le trajet de votre don depuis le Canada, les États-Unis, l'Europe ou l'Afrique : carte, PayPal, virement, Mobile Money, Wave. Où arrive l'argent et comment il est tracé.{% endblock %}
+{% block content %}
+<section class="on-board board">
+  <div class="wrap">
+    <h1 class="board-title">Le trajet de votre don, de votre pays jusqu'à nous</h1>
+    <p class="board-sub">Choisissez votre région : vous voyez ce que vous faites, qui encaisse, sur quel compte l'argent arrive et comment il est tracé.</p>
+    {% include "core/_routes.html" with suffix="" %}
+    {% if featured %}<p><a class="btn btn-copper" href="{{ featured.get_absolute_url }}#don-titre">Contribuer à la cagnotte</a></p>{% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap campaign-body">
+    <div>
+      <h2>Suivre votre don, étape par étape</h2>
+      <ol class="steps-list">
+        <li><strong>Une référence unique</strong> est créée dès que vous validez le formulaire (20 caractères commençant par <span class="mono">CF</span>). Gardez-la : elle relie votre paiement à votre don.</li>
+        <li><strong>Le prestataire confirme</strong> le paiement. Nous relisons nous-mêmes le statut chez lui avant de compter quoi que ce soit : montant et devise doivent correspondre au centime près.</li>
+        <li><strong>Votre reçu part par e-mail</strong> avec la référence, le montant exact et le moyen utilisé.</li>
+        <li><strong>Votre ligne apparaît au registre public</strong> de la cagnotte, avec votre nom ou « Anonyme », votre pays et le montant, sauf si vous avez choisi de le masquer.</li>
+        <li><strong>L'argent est versé</strong> par le prestataire sur le compte de l'association. Chaque retrait vers un projet est validé par deux personnes de l'équipe et écrit dans une comptabilité qui ne peut plus être modifiée.</li>
+      </ol>
+      <h2>Virement bancaire&nbsp;: comment ça marche</h2>
+      {% if bank_transfer_available %}
+      <p>Choisissez « Virement bancaire » dans le formulaire. Vous recevez à l'écran et par e-mail les coordonnées du compte de l'association et votre référence. Faites le virement depuis votre banque en recopiant la référence dans le motif. Dès que les fonds apparaissent sur notre relevé, l'équipe confirme votre don et vous envoie le reçu.</p>
+      {% else %}
+      <p>Le virement bancaire ouvrira dès que le compte bancaire de l'association sera configuré. En attendant, utilisez la carte bancaire ou PayPal depuis l'étranger.</p>
+      {% endif %}
+      <p class="muted">Depuis l'Europe ou l'Amérique du Nord, c'est un virement international (SWIFT). Choisissez les frais partagés (SHA). Si votre banque ou une banque intermédiaire prélève des frais en route, nous enregistrons le montant réellement reçu.</p>
+    </div>
+    <div>
+      <div class="side-block">
+        <h3>Ce que nous ne ferons jamais</h3>
+        <ul class="steps-list">
+          <li>Vous demander de payer sur un compte personnel ou un numéro Mobile Money personnel.</li>
+          <li>Vous demander votre code secret Mobile Money, votre mot de passe ou les chiffres de votre carte par e-mail, téléphone ou WhatsApp.</li>
+          <li>Changer nos coordonnées bancaires par message. Seules celles affichées sur ce site font foi.</li>
+        </ul>
+      </div>
+      <div class="side-block">
+        <h3>Une question sur un don ?</h3>
+        <p class="small">Répondez simplement à l'e-mail de reçu en indiquant votre référence : l'équipe retrouve votre paiement chez le prestataire et dans la comptabilité.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

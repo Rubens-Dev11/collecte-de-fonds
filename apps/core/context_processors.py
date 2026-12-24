@@ -2,6 +2,12 @@ from django.conf import settings
 
 from .turnstile import turnstile_enabled
 
+FOOTER_LOGOS = (
+    ("visa", "Visa"), ("mastercard", "Mastercard"), ("paypal", "PayPal"), ("applepay", "Apple Pay"),
+    ("googlepay", "Google Pay"), ("orange-money", "Orange Money"), ("mtn-momo", "MTN Mobile Money"),
+    ("wave", "Wave"), ("bank", "Virement bancaire"),
+)
+
 
 def site(request):
     return {
@@ -11,4 +17,5 @@ def site(request):
         "SITE_URL": settings.SITE_URL,
         "TURNSTILE_SITE_KEY": settings.TURNSTILE_SITE_KEY if turnstile_enabled() else "",
         "SANDBOX_ENABLED": settings.PAYMENTS["SANDBOX_ENABLED"],
+        "FOOTER_LOGOS": FOOTER_LOGOS,
     }

@@ -8,7 +8,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 
@@ -46,6 +46,7 @@ def checkout_urls(donation: Donation) -> CheckoutUrls:
 def create_donation(
     *, campaign, amount_minor: int, currency: str, method: str, donor_email: str,
     donor_name: str = "", is_anonymous: bool = False, message: str = "", user=None, ip: str = "", request=None,
+    donor_country: str = "", hide_amount: bool = False, in_honor_of: str = "",
 ) -> Donation:
     if not campaign.is_accepting_donations:
         raise DonationError("Ce projet n'accepte plus de dons.")
@@ -68,6 +69,9 @@ def create_donation(
         donor_email=donor_email.strip().lower(),
         donor_name=donor_name.strip(),
         is_anonymous=is_anonymous,
+        hide_amount=hide_amount,
+        donor_country=(donor_country or "").upper()[:2],
+        in_honor_of=in_honor_of.strip()[:120],
         message=message.strip(),
         donor_user=user if user is not None and user.is_authenticated else None,
         client_ip=ip or None,
@@ -98,6 +102,8 @@ def create_donation(
         "donation.created", request=request, target=donation,
         amount=donation.amount_minor, currency=currency, method=method, provider=provider.name,
     )
+    if method == "bank_transfer":
+        transaction.on_commit(lambda: send_bank_transfer_instructions(donation.pk))
     return donation
 
 
@@ -199,6 +205,77 @@ def send_receipt(donation_pk) -> None:
     Donation.objects.filter(pk=donation.pk).update(receipt_sent_at=timezone.now())
 
 
+def send_bank_transfer_instructions(donation_pk) -> None:
+    from .providers.bank_transfer import build as build_bank
+
+    donation = Donation.objects.select_related("campaign").get(pk=donation_pk)
+    lines = "\n".join(f"  {label} : {value}" for label, value in build_bank().account_lines(donation.currency))
+    amount = format_money(donation.amount_minor, donation.currency)
+    body = (
+        f"Bonjour{(' ' + donation.donor_name) if donation.donor_name else ''},\n\n"
+        f"Merci de soutenir « {donation.campaign.title} ». Pour finaliser votre don de {amount} par virement :\n\n"
+        f"{lines}\n"
+        f"  Montant : {amount}\n"
+        f"  Motif / référence (obligatoire) : {donation.reference}\n\n"
+        "Recopiez la référence telle quelle : c'est elle qui relie votre virement à votre don.\n"
+        "Nous vous enverrons un reçu dès que les fonds apparaîtront sur notre relevé (1 à 5 jours ouvrés selon le pays).\n\n"
+        f"Suivre votre don : {settings.SITE_URL}{reverse('bank_transfer_instructions', args=[donation.pk])}\n\n"
+        f"— L'équipe {settings.ORGANIZATION_NAME}\n"
+        "Nous ne vous demanderons jamais de virer sur un autre compte que celui indiqué sur notre site."
+    )
+    try:
+        send_mail(f"Votre virement — référence {donation.reference}", body, None, [donation.donor_email])
+    except Exception:
+        logger.exception("bank transfer instructions email failed donation=%s", donation.reference)
+
+
+class BankTransferError(Exception):
+    pass
+
+
+def confirm_bank_transfer(donation: Donation, actor, *, amount_minor: int, bank_reference: str, request=None) -> Donation:
+    """L'équipe constate le virement sur le relevé : le don est confirmé et comptabilisé."""
+    from allauth.mfa.utils import is_mfa_enabled
+
+    if donation.method != "bank_transfer" or donation.provider != "bank_transfer":
+        raise BankTransferError("Ce don n'est pas un virement bancaire.")
+    if not (actor.is_staff and actor.has_perm("payments.change_donation")):
+        raise BankTransferError("Réservé à l'équipe habilitée.")
+    if not is_mfa_enabled(actor):
+        raise BankTransferError("Activez la double authentification avant de confirmer un virement.")
+    if donation.status == Donation.Status.SUCCEEDED:
+        raise BankTransferError("Ce virement est déjà confirmé.")
+    bank_reference = (bank_reference or "").strip()
+    if not bank_reference:
+        raise BankTransferError("Indiquez la référence de l'opération sur le relevé bancaire.")
+    if amount_minor <= 0:
+        raise BankTransferError("Montant reçu invalide.")
+    expected = donation.amount_minor
+    if amount_minor != expected:
+        # Les banques prélèvent souvent des frais en route : le don retenu est ce qui est réellement arrivé.
+        with transaction.atomic():
+            locked = Donation.objects.select_for_update().get(pk=donation.pk)
+            if locked.status == Donation.Status.SUCCEEDED:
+                raise BankTransferError("Ce virement est déjà confirmé.")
+            locked.amount_minor = amount_minor
+            locked.review_reason = (
+                f"Virement : annoncé {format_money(expected, donation.currency)}, "
+                f"reçu {format_money(amount_minor, donation.currency)}"
+            )[:255]
+            locked.save(update_fields=["amount_minor", "review_reason", "updated_at"])
+    log_event(
+        "donation.bank_transfer_confirmed", request=request, actor=actor, target=donation,
+        expected=expected, received=amount_minor, currency=donation.currency, bank_reference=bank_reference[:80],
+    )
+    return apply_verified_status(
+        donation.pk,
+        VerifiedPayment(
+            status=Donation.Status.SUCCEEDED, amount_minor=amount_minor, currency=donation.currency,
+            provider_payment_id=bank_reference[:128], raw_status=f"confirmé par {actor.email}",
+        ),
+    )
+
+
 # ---------------------------------------------------------------------------
 # Webhooks
 # ---------------------------------------------------------------------------
@@ -260,10 +337,15 @@ def _finish(event: WebhookEvent, result: str) -> None:
 def reconcile_pending(max_age_days: int = 7, min_age_seconds: int = 60) -> dict:
     """Relit les dons en attente (filet de sécurité si un webhook s'est perdu)."""
     now = timezone.now()
+    # Un virement bancaire peut arriver jusqu'à EXPIRY_DAYS jours après l'annonce : on le relit
+    # au-delà de max_age_days pour qu'il passe « expiré » à l'échéance (relecture locale, sans appel réseau).
+    transfer_days = settings.PAYMENTS.get("BANK_TRANSFER", {}).get("EXPIRY_DAYS", 21) + 2
     qs = Donation.objects.filter(
         status__in=[Donation.Status.PENDING, Donation.Status.CREATED],
         created_at__lte=now - timedelta(seconds=min_age_seconds),
-        created_at__gte=now - timedelta(days=max_age_days),
+    ).filter(
+        Q(created_at__gte=now - timedelta(days=max_age_days))
+        | Q(provider="bank_transfer", created_at__gte=now - timedelta(days=transfer_days))
     )
     stats = {"checked": 0}
     for donation in qs.iterator():

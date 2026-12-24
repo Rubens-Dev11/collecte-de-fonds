@@ -1,0 +1,50 @@
+{% load money %}
+<section class="register" id="registre" aria-labelledby="registre-titre">
+  <div class="section-head">
+    <div>
+      <h2 id="registre-titre">Registre des contributions · {{ contributors.total }}</h2>
+      <p>Chaque ligne est un paiement confirmé par le prestataire. Les noms et montants masqués restent connus de l'équipe et figurent dans la comptabilité.</p>
+    </div>
+  </div>
+  {% if contributors.total or contributors.country %}
+  <div class="register-tools">
+    <nav class="segmented" aria-label="Trier le registre">
+      <a href="?tri=recent{% if contributors.country %}&pays={{ contributors.country }}{% endif %}#registre"{% if contributors.sort == "recent" %} aria-current="true"{% endif %}>Récents</a>
+      <a href="?tri=montant{% if contributors.country %}&pays={{ contributors.country }}{% endif %}#registre"{% if contributors.sort == "montant" %} aria-current="true"{% endif %}>Plus gros montants</a>
+    </nav>
+    {% if contributors.countries|length > 1 or contributors.country %}
+    <form class="country-filter" method="get" action="#registre" data-autosubmit>
+      <input type="hidden" name="tri" value="{{ contributors.sort }}">
+      <label for="filtre-pays">Depuis</label>
+      <select id="filtre-pays" name="pays">
+        <option value="">Tous les pays</option>
+        {% for c in contributors.countries %}<option value="{{ c.code }}"{% if c.code == contributors.country %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+      <button class="btn-sm btn-ghost" type="submit" data-js-hide>Filtrer</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if contributors.rows %}
+  <table class="bom">
+    <thead><tr><th scope="col">Réf.</th><th scope="col">Contributeur</th><th scope="col">Pays</th><th scope="col">Moyen</th><th scope="col" class="num">Montant</th><th scope="col">Quand</th></tr></thead>
+    <tbody>
+      {% for r in contributors.rows %}
+      <tr>
+        <td class="ref">C{{ forloop.counter }}</td>
+        <td class="who-cell"><div class="who"><span class="avatar" aria-hidden="true">{{ r.initial }}</span><span><span class="who-name">{{ r.name }}</span>{% if r.in_honor_of %}<span class="who-msg">au nom de {{ r.in_honor_of }}</span>{% endif %}{% if r.message %}<span class="who-msg">« {{ r.message }} »</span>{% endif %}</span></div></td>
+        <td class="country-cell">{% if r.country %}<span class="cc">{{ r.country }}</span>{{ r.country_name }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="method-cell">{{ r.method }}</td>
+        <td class="num">{% if r.amount_minor is None %}<span class="hidden-amount">montant masqué</span>{% else %}{{ r.amount_minor|money:r.currency }}{% endif %}</td>
+        <td class="when-cell"><span class="when">{% if r.paid_at %}il y a {{ r.paid_at|timesince }}{% endif %}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if contributors.total > contributors.rows|length %}<p class="muted small">{{ contributors.rows|length }} lignes affichées sur {{ contributors.total }}.</p>{% endif %}
+  {% elif contributors.country %}
+    <div class="empty">Aucune contribution depuis ce pays pour l'instant. <a href="?tri={{ contributors.sort }}#registre">Voir tous les pays</a></div>
+  {% else %}
+    <div class="empty">Le registre est vide : votre contribution sera la première ligne.</div>
+  {% endif %}
+</section>

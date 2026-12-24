@@ -1,0 +1,19 @@
+{% load money %}
+<ul class="modules">
+  {% for c in modules %}{% with p=c.progress %}
+  <li class="module">
+    <span class="module-ref">M{{ forloop.counter }}</span>
+    <div>
+      <div class="badge-row"><span class="badge badge-brand">{{ c.get_category_display }}</span>{% if c.is_featured %}<span class="badge badge-accent">Cagnotte générale</span>{% endif %}</div>
+      <a class="module-title" href="{{ c.get_absolute_url }}">{{ c.title }}</a>
+      <p>{{ c.summary|truncatechars:150 }}</p>
+    </div>
+    <div class="module-figures">
+      <strong>{% if p.is_estimate %}≈&#8239;{% endif %}{{ p.total_minor|money:c.currency }}</strong> <span class="muted small">sur {{ c.goal_minor|money:c.currency }}</span>
+      <div class="leds" role="img" aria-label="Progression : {{ p.percent }} %">{% for led in p|leds %}<span class="led{% if led %} {{ led }}{% endif %}"></span>{% endfor %}</div>
+      <span class="muted small">{{ p.percent }} %{% if c.ends_at %} · jusqu'au {{ c.ends_at|date:"j M Y" }}{% endif %}</span>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="{{ c.get_absolute_url }}#don-titre">Contribuer</a>
+  </li>
+  {% endwith %}{% endfor %}
+</ul>

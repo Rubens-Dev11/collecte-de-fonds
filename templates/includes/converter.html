@@ -11,7 +11,7 @@
       <label for="{{ f.source.id_for_label }}">De</label>
       {{ f.source }}
     </div>
-    <button type="button" class="btn-ghost converter-swap" data-swap aria-label="Inverser les devises" title="Inverser les devises">⇄</button>
+    <button type="button" class="btn-ghost converter-swap" data-swap aria-label="Inverser les devises" title="Inverser les devises">{% include "includes/swap.svg" %}</button>
     <div class="field">
       <label for="{{ f.target.id_for_label }}">Vers</label>
       {{ f.target }}

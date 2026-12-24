@@ -55,6 +55,9 @@ def donate(request, slug):
                     donor_email=data["donor_email"],
                     donor_name=data["donor_name"],
                     is_anonymous=data["is_anonymous"],
+                    hide_amount=data["hide_amount"],
+                    donor_country=data["donor_country"],
+                    in_honor_of=data["in_honor_of"],
                     message=data["message"],
                     user=request.user,
                     ip=client_ip(request),
@@ -63,6 +66,8 @@ def donate(request, slug):
             except DonationError as exc:
                 form.add_error(None, str(exc))
             else:
+                if donation.method == "bank_transfer":
+                    return redirect("bank_transfer_instructions", pk=donation.pk)
                 return redirect("checkout_redirect", pk=donation.pk)
     return render(request, "campaigns/detail.html", detail_context(request, campaign, form), status=400)
 
@@ -87,6 +92,8 @@ def donation_return(request, pk):
 @ratelimit(key="ip", rate="60/m", block=True)
 def donation_status(request, pk):
     donation = get_object_or_404(Donation.objects.select_related("campaign"), pk=pk)
+    if donation.method == "bank_transfer":
+        return redirect("bank_transfer_instructions", pk=donation.pk)
     if donation.status in (Donation.Status.PENDING, Donation.Status.CREATED):
         donation = refresh_donation(donation, min_interval=5)
     return render(request, "payments/status.html", {"donation": donation})
@@ -160,3 +167,49 @@ def payout_request(request, pk):
 
 def converter(request):
     return render(request, "payments/converter.html", {"converter": converter_context(request, request.GET)})
+
+
+# --- Virement bancaire --------------------------------------------------------
+@ratelimit(key="ip", rate="60/m", block=True)
+def bank_transfer_instructions(request, pk):
+    from .providers.bank_transfer import build as build_bank
+
+    donation = get_object_or_404(Donation.objects.select_related("campaign"), pk=pk, method="bank_transfer")
+    if donation.status in (Donation.Status.PENDING, Donation.Status.CREATED):
+        donation = refresh_donation(donation, min_interval=60)
+    provider = build_bank()
+    return render(request, "payments/bank_transfer.html", {
+        "donation": donation,
+        "account_lines": provider.account_lines(donation.currency),
+        "expiry_days": provider.expiry_days(),
+    })
+
+
+@team_required("payments.change_donation")
+@require_POST
+@ratelimit(key="user", rate="60/h", block=True)
+def bank_transfer_confirm(request, pk):
+    from django.contrib import messages
+
+    from .forms import BankTransferConfirmForm
+    from .services import BankTransferError, confirm_bank_transfer
+
+    donation = get_object_or_404(Donation, pk=pk, method="bank_transfer")
+    form = BankTransferConfirmForm(request.POST, currency=donation.currency)
+    if not form.is_valid():
+        messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
+        return redirect("dashboard")
+    try:
+        result = confirm_bank_transfer(
+            donation, request.user, amount_minor=form.cleaned_data["amount_minor"],
+            bank_reference=form.cleaned_data["bank_reference"], request=request,
+        )
+    except BankTransferError as exc:
+        messages.error(request, str(exc))
+    else:
+        if result.status == Donation.Status.SUCCEEDED:
+            messages.success(request, f"Virement {donation.reference} confirmé et comptabilisé.")
+        else:
+            messages.warning(request, f"Virement {donation.reference} non confirmé : vérifiez-le dans l'administration.")
+    return redirect("dashboard")
+

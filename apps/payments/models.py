@@ -15,6 +15,7 @@ METHOD_CHOICES = [
     ("mobile_money", "Mobile Money"),
     ("wave", "Wave"),
     ("crypto", "Cryptomonnaies"),
+    ("bank_transfer", "Virement bancaire"),
 ]
 
 PROVIDER_CHOICES = [
@@ -25,6 +26,7 @@ PROVIDER_CHOICES = [
     ("wave", "Wave"),
     ("nowpayments", "NOWPayments"),
     ("btcpay", "BTCPay Server"),
+    ("bank_transfer", "Virement bancaire"),
     ("sandbox", "Bac à sable"),
 ]
 
@@ -75,6 +77,9 @@ class Donation(models.Model):
     donor_name = models.CharField("nom du donateur", max_length=120, blank=True)
     donor_email = models.EmailField("e-mail du donateur")
     is_anonymous = models.BooleanField("don anonyme", default=False)
+    hide_amount = models.BooleanField("montant masqué au public", default=False)
+    donor_country = models.CharField("pays du donateur (ISO)", max_length=2, blank=True)
+    in_honor_of = models.CharField("don au nom de", max_length=120, blank=True)
     message = models.CharField("message", max_length=280, blank=True)
     donor_user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="donations"

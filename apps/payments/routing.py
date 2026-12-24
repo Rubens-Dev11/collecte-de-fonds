@@ -11,15 +11,18 @@ from .providers import get_provider, sandbox_enabled
 METHODS = {
     "card": {
         "label": "Carte bancaire",
-        "detail": "Visa, Mastercard, American Express, Apple Pay, Google Pay",
+        "detail": "Visa, Mastercard, Apple Pay, Google Pay",
+        "logos": ["visa", "mastercard", "applepay", "googlepay"],
     },
-    "paypal": {"label": "PayPal", "detail": "Compte PayPal ou carte via PayPal"},
+    "paypal": {"label": "PayPal", "detail": "Compte PayPal ou carte via PayPal", "logos": ["paypal"]},
     "mobile_money": {
         "label": "Mobile Money",
-        "detail": "Orange Money, MTN MoMo, Moov, Airtel, M-Pesa",
+        "detail": "Orange Money, MTN MoMo : validez sur votre téléphone",
+        "logos": ["orange-money", "mtn-momo"],
     },
-    "wave": {"label": "Wave", "detail": "Paiement depuis l'application Wave"},
-    "crypto": {"label": "Cryptomonnaies", "detail": "Bitcoin, USDT, USDC, Ethereum…"},
+    "wave": {"label": "Wave", "detail": "Validez dans l'application Wave", "logos": ["wave"]},
+    "crypto": {"label": "Cryptomonnaies", "detail": "Bitcoin, USDT, USDC, Ethereum", "logos": ["bitcoin", "tether", "ethereum"]},
+    "bank_transfer": {"label": "Virement bancaire", "detail": "Depuis votre banque, avec une référence unique", "logos": ["bank"]},
 }
 
 

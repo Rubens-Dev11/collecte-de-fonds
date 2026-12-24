@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Votre virement · {{ donation.reference }}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="panel center-card" aria-live="polite">
+    {% if donation.status == "succeeded" %}
+      {% include "includes/mark.html" with kind="ok" %}
+      <h1>Virement reçu, merci !</h1>
+      <p>Nous avons retrouvé votre virement sur notre relevé bancaire. Votre don est confirmé et inscrit au registre ; le reçu vous a été envoyé par e-mail.</p>
+    {% elif donation.status == "expired" %}
+      {% include "includes/mark.html" with kind="review" %}
+      <h1>Virement non reçu à ce jour</h1>
+      <p>Nous n'avons pas trouvé de virement avec cette référence depuis {{ expiry_days }} jours. Si vous l'avez fait, répondez à l'e-mail d'instructions en joignant l'avis d'opéré de votre banque : l'équipe le confirmera dès réception.</p>
+    {% else %}
+      {% include "includes/mark.html" with kind="wait" %}
+      <h1>Dernière étape&nbsp;: votre virement</h1>
+      <p>Faites un virement depuis votre banque vers le compte de l'association ci-dessous, en recopiant <strong>exactement</strong> la référence dans le motif. Ces informations vous ont aussi été envoyées par e-mail.</p>
+    {% endif %}
+
+    <div class="receipt">
+      <div><span class="muted">Référence à indiquer</span><span class="copy-field"><span class="ref-big">{{ donation.reference }}</span><button type="button" class="btn-sm btn-ghost" data-copy-text="{{ donation.reference }}">Copier</button></span></div>
+      <div><span class="muted">Montant</span><span class="copy-field"><strong class="mono">{{ donation.amount_minor|money:donation.currency }}</strong></span></div>
+      {% for label, value in account_lines %}
+      <div><span class="muted">{{ label }}</span><span class="copy-field"><span class="mono">{{ value }}</span>{% if label == "IBAN" or label == "BIC / SWIFT" or label == "Numéro de compte" %}<button type="button" class="btn-sm btn-ghost" data-copy-text="{{ value }}">Copier</button>{% endif %}</span></div>
+      {% empty %}
+      <div><span class="muted">Coordonnées</span><span>Indisponibles pour cette devise : contactez l'équipe.</span></div>
+      {% endfor %}
+      <div><span class="muted">Cagnotte</span><span>{{ donation.campaign.title }}</span></div>
+      <div><span class="muted">Statut</span><span>{{ donation.get_status_display }}</span></div>
+    </div>
+
+    {% if donation.status != "succeeded" %}
+    <ol class="steps-list">
+      <li>Délai habituel : 1 à 5 jours ouvrés selon votre pays et votre banque.</li>
+      <li>Depuis l'étranger, choisissez les frais partagés (SHA). Nous enregistrons le montant réellement reçu.</li>
+      <li>Cette page se met à jour dès que l'équipe a confirmé la réception. Gardez son adresse ou l'e-mail d'instructions.</li>
+    </ol>
+    <p class="alert alert-warning small">Seules les coordonnées affichées sur ce site font foi. Nous ne les changerons jamais par e-mail, téléphone ou WhatsApp.</p>
+    {% endif %}
+    <div class="row">
+      <a class="btn btn-ghost" href="{{ donation.campaign.get_absolute_url }}">Retour à la cagnotte</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

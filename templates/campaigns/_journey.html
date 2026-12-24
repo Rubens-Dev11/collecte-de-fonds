@@ -1,0 +1,6 @@
+<div class="journey" aria-live="polite">
+  <h2 class="journey-title" data-journey-title>Le trajet de votre don</h2>
+  <ol class="journey-steps" data-journey>
+    {% for title, text in journey_steps %}<li><strong>{{ title }}</strong><span>{{ text }}</span></li>{% endfor %}
+  </ol>
+</div>

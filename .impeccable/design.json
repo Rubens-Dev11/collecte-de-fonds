@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T22:10:00Z",
+  "title": "Design System: Collecte de fonds de l'association",
+  "extensions": {
+    "northStar": "Le circuit imprimé de la solidarité : pays = connecteurs, moyens de paiement = pistes de cuivre, compte de l'association = puce U1, contributions = composants de la nomenclature.",
+    "shadows": {
+      "sheet": "0 18px 40px -18px rgba(3, 20, 12, 0.55), 0 2px 6px rgba(3, 20, 12, 0.18)",
+      "chip": "0 10px 24px -10px rgba(0, 0, 0, 0.6)",
+      "led-on": "0 0 10px rgba(240, 189, 85, 0.45), inset 0 1px 0 rgba(255, 236, 180, 0.6)"
+    },
+    "motion": {
+      "ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "current-flow": "1.4s, une fois, le long de la piste du pays choisi (chargement et changement de pays) ; désactivé si prefers-reduced-motion",
+      "state-transitions": "140–220ms ease-out sur bordures et fonds"
+    },
+    "breakpoints": { "wide": "1080px", "tablet": "900px", "mobile": "720px" },
+    "focus": "outline 2px #8a5b0e (papier) / #f0bd55 (vernis), offset 2px",
+    "stateMarks": {
+      "confirmed": "pastille pleine vernis cerclée de cuivre",
+      "pending": "anneau cuivre foncé (tourne en grand format)",
+      "failed": "croix rouge",
+      "review": "triangle cuivre foncé (clip-path)"
+    },
+    "rules": [
+      "Le cuivre se mérite : argent vivant, trajet choisi, action principale, LED allumée.",
+      "Le rouge est une LED d'erreur.",
+      "Pas de gris sur le vert : textes secondaires teintés.",
+      "Une seule épaisseur de piste (2px).",
+      "Le mono mesure, il ne déguise pas.",
+      "Le total collecté est le seul élément autorisé à déborder de la grille."
+    ],
+    "fonts": {
+      "status": "replis système tant que les woff2 ne sont pas auto-hébergés dans static/fonts/",
+      "planned": ["Chakra Petch (OFL)", "Atkinson Hyperlegible Next (OFL)", "Atkinson Hyperlegible Mono (OFL)"]
+    },
+    "assets": {
+      "paymentLogos": "static/img/pay/*.svg — Visa, Mastercard (cercles), PayPal, Apple Pay, Google Pay, Bitcoin, Tether, Ethereum issus de Simple Icons 16.41.0 (CC0), viewBox recadrés ; Orange Money, MTN MoMo, Wave en tuiles typographiques aux couleurs des marques ; virement = icône dessinée",
+      "rasters": "aucune image matricielle livrée par la refonte"
+    }
+  }
+}

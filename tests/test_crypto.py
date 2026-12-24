@@ -333,9 +333,9 @@ def test_status_page_explains_blockchain_delay(client, crypto, donation_factory)
 
 def test_home_mentions_crypto_only_when_available(client, settings, campaign):
     settings.PAYMENTS = {**settings.PAYMENTS, "SANDBOX_ENABLED": False, "NOWPAYMENTS": {}, "BTCPAY": {}}
-    assert "Bitcoin · USDT" not in client.get("/").content.decode()
+    assert "Passerelle crypto" not in client.get("/").content.decode()
     settings.PAYMENTS = {**settings.PAYMENTS, "NOWPAYMENTS": NP_CONF}
-    assert "Bitcoin · USDT" in client.get("/").content.decode()
+    assert "Passerelle crypto" in client.get("/").content.decode()
 
 
 def test_nowpayments_without_ipn_secret_blocks_production(settings):

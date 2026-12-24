@@ -64,11 +64,47 @@
   {% endif %}
 
   <div class="section">
+    <div class="row between"><h2>Virements à rapprocher</h2>{% if perms.payments.view_donation %}<a class="btn btn-ghost btn-sm" href="{% url 'donations_export' %}">Exporter le registre (CSV)</a>{% endif %}</div>
+    <p class="muted small">Comparez chaque ligne avec le relevé bancaire : la référence figure dans le motif du virement. Indiquez le montant réellement reçu et la référence de l'opération bancaire. La confirmation exige la double authentification et reste tracée dans le journal d'audit.</p>
+    {% if pending_transfers %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Créé le</th><th>Référence</th><th>Cagnotte</th><th>Annoncé</th><th>Donateur</th><th>Statut</th><th>Confirmer la réception</th></tr></thead>
+        <tbody>
+        {% for d in pending_transfers %}
+          <tr>
+            <td>{{ d.created_at|date:"d/m/Y" }}</td>
+            <td class="mono">{{ d.reference }}</td>
+            <td>{{ d.campaign.title }}</td>
+            <td>{{ d.amount_minor|money:d.currency }}</td>
+            <td>{{ d.donor_name|default:"—" }}<br><span class="muted small">{{ d.donor_email }}</span></td>
+            <td><span class="badge badge-warn">{{ d.get_status_display }}</span></td>
+            <td>
+              {% if perms.payments.change_donation %}
+              <form class="confirm-form" method="post" action="{% url 'bank_transfer_confirm' d.pk %}" data-confirm="Confirmer la réception de ce virement ? Le don sera comptabilisé.">
+                {% csrf_token %}
+                <label class="sr-only" for="amount-{{ d.pk }}">Montant reçu ({{ d.currency }})</label>
+                <input id="amount-{{ d.pk }}" type="text" inputmode="decimal" name="amount" placeholder="Reçu ({{ d.currency }})" required>
+                <label class="sr-only" for="bankref-{{ d.pk }}">Référence bancaire</label>
+                <input id="bankref-{{ d.pk }}" type="text" name="bank_reference" placeholder="Réf. relevé" maxlength="80" required>
+                <button class="btn-sm" type="submit">Confirmer</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">Aucun virement en attente.</p>{% endif %}
+  </div>
+
+  <div class="section">
     <h2>Derniers dons</h2>
     {% if recent_donations %}
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Date</th><th>Projet</th><th>Montant</th><th>Moyen</th><th>Donateur</th></tr></thead>
+        <thead><tr><th>Date</th><th>Cagnotte</th><th>Montant</th><th>Moyen</th><th>Donateur</th><th>Pays</th><th>Référence</th></tr></thead>
         <tbody>
         {% for d in recent_donations %}
           <tr>
@@ -76,7 +112,9 @@
             <td>{{ d.campaign.title }}</td>
             <td>{{ d.amount_minor|money:d.currency }}</td>
             <td>{{ d.get_method_display }}</td>
-            <td>{{ d.public_name }}</td>
+            <td>{{ d.donor_name|default:"—" }}{% if d.is_anonymous %} <span class="badge">anonyme</span>{% endif %}</td>
+            <td>{{ d.donor_country|default:"—" }}</td>
+            <td class="mono small">{{ d.reference }}</td>
           </tr>
         {% endfor %}
         </tbody>

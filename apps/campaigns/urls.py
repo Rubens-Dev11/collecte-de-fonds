@@ -11,4 +11,5 @@ urlpatterns = [
     path("projets/<slug:slug>/modifier/", views.campaign_edit, name="campaign_edit"),
     path("projets/<slug:slug>/statut/<str:action>/", views.campaign_set_status, name="campaign_set_status"),
     path("espace-association/", views.dashboard, name="dashboard"),
+    path("espace-association/registre.csv", views.donations_export, name="donations_export"),
 ]
