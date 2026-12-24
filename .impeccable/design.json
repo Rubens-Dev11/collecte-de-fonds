@@ -1,42 +1,24 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T22:10:00Z",
+  "generatedAt": "2026-12-24T23:10:00Z",
   "title": "Design System: Collecte de fonds de l'association",
   "extensions": {
-    "northStar": "Le circuit imprimé de la solidarité : pays = connecteurs, moyens de paiement = pistes de cuivre, compte de l'association = puce U1, contributions = composants de la nomenclature.",
+    "northStar": "La poche commune : la cagnotte se lit comme une poche d'épargne partagée (solde blanc sur dégradé violet, poche translucide, tuiles d'action, cartes blanches).",
+    "inspiration": "https://dribbble.com/shots/27204533-Fintech-Smart-Saving-App-UI (transposée, non copiée)",
+    "gradients": { "hero": "linear-gradient(180deg, #4a1fd6 0%, #5e30f2 38%, #8c68ff 78%, #b39cff 100%)" },
     "shadows": {
-      "sheet": "0 18px 40px -18px rgba(3, 20, 12, 0.55), 0 2px 6px rgba(3, 20, 12, 0.18)",
-      "chip": "0 10px 24px -10px rgba(0, 0, 0, 0.6)",
-      "led-on": "0 0 10px rgba(240, 189, 85, 0.45), inset 0 1px 0 rgba(255, 236, 180, 0.6)"
+      "card": "0 1px 2px rgba(23,10,69,.05), 0 14px 34px -16px rgba(23,10,69,.22)",
+      "float": "0 2px 6px rgba(23,10,69,.08), 0 32px 64px -28px rgba(23,10,69,.55)"
     },
-    "motion": {
-      "ease-out": "cubic-bezier(0.16, 1, 0.3, 1)",
-      "current-flow": "1.4s, une fois, le long de la piste du pays choisi (chargement et changement de pays) ; désactivé si prefers-reduced-motion",
-      "state-transitions": "140–220ms ease-out sur bordures et fonds"
-    },
-    "breakpoints": { "wide": "1080px", "tablet": "900px", "mobile": "720px" },
-    "focus": "outline 2px #8a5b0e (papier) / #f0bd55 (vernis), offset 2px",
-    "stateMarks": {
-      "confirmed": "pastille pleine vernis cerclée de cuivre",
-      "pending": "anneau cuivre foncé (tourne en grand format)",
-      "failed": "croix rouge",
-      "review": "triangle cuivre foncé (clip-path)"
-    },
+    "motion": { "ease-out": "cubic-bezier(0.16, 1, 0.3, 1)", "hover": "160–180ms, translateY(-2px) sur les tuiles", "reduced": "toutes transitions coupées si prefers-reduced-motion" },
+    "breakpoints": { "nav-compact": "1020px", "single-column-and-dock": "880px", "mobile": "620px" },
+    "focus": "outline 3px #7a52ff, offset 2px",
     "rules": [
-      "Le cuivre se mérite : argent vivant, trajet choisi, action principale, LED allumée.",
-      "Le rouge est une LED d'erreur.",
-      "Pas de gris sur le vert : textes secondaires teintés.",
-      "Une seule épaisseur de piste (2px).",
-      "Le mono mesure, il ne déguise pas.",
-      "Le total collecté est le seul élément autorisé à déborder de la grille."
+      "Le noir agit : seule l'action principale est noire.",
+      "Aucun moyen de paiement fictif : tuiles et formulaire ne montrent que les prestataires configurés.",
+      "Pas de style en ligne (CSP) : progression via <progress>.",
+      "Icônes SVG au même trait (templates/includes/icon.html), jamais d'emoji."
     ],
-    "fonts": {
-      "status": "replis système tant que les woff2 ne sont pas auto-hébergés dans static/fonts/",
-      "planned": ["Chakra Petch (OFL)", "Atkinson Hyperlegible Next (OFL)", "Atkinson Hyperlegible Mono (OFL)"]
-    },
-    "assets": {
-      "paymentLogos": "static/img/pay/*.svg — Visa, Mastercard (cercles), PayPal, Apple Pay, Google Pay, Bitcoin, Tether, Ethereum issus de Simple Icons 16.41.0 (CC0), viewBox recadrés ; Orange Money, MTN MoMo, Wave en tuiles typographiques aux couleurs des marques ; virement = icône dessinée",
-      "rasters": "aucune image matricielle livrée par la refonte"
-    }
+    "fonts": { "status": "polices système (Segoe UI Variable sous Windows)" }
   }
 }

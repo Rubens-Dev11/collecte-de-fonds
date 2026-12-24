@@ -18,15 +18,52 @@ l'équipe de l'association se connecte, avec double authentification.
 > et [parcours détaillés](#5-parcours-détaillés-de-largent)), et comment on garde une trace de chaque franc
 > ([traçabilité](#6-traçabilité--qui-a-donné-quoi-et-où-est-largent)).
 
+## 0. État du projet (à lire en premier)
+
+**Aucune simulation.** Le site n'affiche que les moyens de paiement réellement branchés, c'est-à-dire ceux
+dont les clés sont configurées. Il n'y a ni faux prestataire, ni fausses contributions, ni faux chiffres :
+le compteur et le registre partent de zéro et ne bougent qu'avec des paiements confirmés par un prestataire.
+Le fournisseur fictif `sandbox` n'existe que pour la suite de tests automatisés (`config/test_settings.py`) :
+aucune variable d'environnement ne peut l'activer sur le site (un test le vérifie).
+
+| Élément | État | Qui s'en charge |
+|---|---|---|
+| Code des paiements : Flutterwave, CinetPay, PayPal, Stripe, Wave, NOWPayments, BTCPay, virement | Prêt, couvert par 171 tests automatisés | Développeur |
+| Compte **Flutterwave** (mode test, puis activation) | À créer | Association |
+| Clés dans `.env` / `.env.production` (jamais commitées, jamais envoyées par message) | À copier | Association ou développeur |
+| Adresse publique en HTTPS (domaine + serveur) | Manquante | Association + développeur ([section 11](#11-déploiement-en-production)) |
+| Dossier de l'association et compte bancaire | Manquants | Association ([section 4](#4-où-arrive-largent--les-comptes-à-ouvrir)) |
+| Pages légales : conditions, confidentialité, remboursement | Provisoires | Association (fournit ses documents) |
+| Nom et logo | Provisoires (`ORGANIZATION_NAME`, `templates/includes/logo.svg`) | Association |
+
+**Ce que voit un visiteur selon la configuration**
+
+| Configuration | Ce qui s'affiche |
+|---|---|
+| Aucune clé de prestataire | La carte « Contribuer » indique « Les paiements ouvrent bientôt ». Aucun don ne peut être créé |
+| Clé **de test** Flutterwave (`FLWSECK_TEST-…`) | Formulaire complet, vraie page de paiement Flutterwave, bandeau « Recette : aucune somme n'est débitée » |
+| Clé **live** Flutterwave (`FLWSECK-…`) | Vrais dons, plus de bandeau |
+
+**Premier point à vérifier par le développeur** : l'intégration Flutterwave utilise l'**API v3** (clé secrète
+`FLWSECK…`, `https://api.flutterwave.com/v3`). Flutterwave a lancé une API v4 (OAuth : *Client ID* et
+*Client Secret*) et annonce que la v3 reste maintenue ([annonce v4](https://dev.to/flutterwaveeng/introducing-the-flutterwave-v4-api-faster-safer-easier-to-integrate-2dc9),
+[environnements](https://developer.flutterwave.com/docs/environments)). Si le tableau de bord du compte
+créé n'affiche que des identifiants v4, il faut ajouter un fournisseur v4 à côté de
+`apps/payments/providers/flutterwave.py` (même interface : `create_checkout`, `fetch_status`,
+`parse_webhook`). Les autres points à valider sont listés en [section 10](#points-à-valider-avec-vos-comptes-réels).
+
+---
+
 ## Sommaire
 
+0. [État du projet](#0-état-du-projet-à-lire-en-premier)
 1. [Fonctionnalités](#1-fonctionnalités)
 2. [Services utilisés](#2-services-utilisés)
 3. [Docker : les services installés](#3-docker--les-services-installés)
 4. [Où arrive l'argent : les comptes à ouvrir](#4-où-arrive-largent--les-comptes-à-ouvrir)
 5. [Parcours détaillés de l'argent](#5-parcours-détaillés-de-largent)
 6. [Traçabilité : qui a donné quoi, et où est l'argent](#6-traçabilité--qui-a-donné-quoi-et-où-est-largent)
-7. [Démarrage en local](#7-démarrage-en-local)
+7. [Démarrage en local et vrais paiements (Flutterwave pas à pas)](#7-démarrage-en-local-et-vrais-paiements)
 8. [Architecture technique](#8-architecture-technique)
 9. [Sécurité](#9-sécurité)
 10. [Configurer les fournisseurs de paiement](#10-configurer-les-fournisseurs-de-paiement)
@@ -45,7 +82,7 @@ l'équipe de l'association se connecte, avec double authentification.
 |---|---|---|
 | **Cagnotte avec objectif** | Total collecté en grand, « sur 5 000 000 FCFA », barre de 10 LED, nombre de contributions, de pays et de jours restants | `Campaign.progress()` additionne les dons confirmés de chaque devise et les convertit au taux du jour (`apps/campaigns/models.py`) |
 | **« Vous donnez depuis »** | Choix du pays (Canada, États-Unis, France, Belgique, Cameroun, Sénégal…), la devise s'adapte (CAD, USD, EUR, XAF…) | `apps/core/geo.py` : pays → devise payable ; pays pré-sélectionné par l'en-tête Cloudflare `CF-IPCountry` ou la langue du navigateur |
-| **Le trajet de votre don** | Quatre étapes qui changent selon le moyen choisi : vous payez → le prestataire encaisse → l'argent arrive sur le compte de l'association → c'est tracé | `apps/core/flows.py` (contenu) et `static/js/app.js` ; la piste du pays s'allume sur le circuit |
+| **Le trajet de votre don** | Quatre étapes qui changent selon le moyen choisi : vous payez → le prestataire encaisse → l'argent arrive sur le compte de l'association → c'est tracé | `apps/core/flows.py` (contenu) et `static/js/app.js` ; les tuiles « Carte », « Mobile Money »… du solde préselectionnent le moyen (et la devise où il est ouvert) |
 | **Moyens de paiement avec logos** | Seuls les moyens disponibles dans la devise choisie s'affichent | `apps/payments/routing.py` choisit un fournisseur configuré qui accepte la devise ; logos dans `static/img/pay/` |
 | **Montants suggérés et équivalent** | 10 / 25 / 50 / 100 $, 2 000 / 5 000 FCFA… et « ≈ 52 477 FCFA pour la cagnotte » | `apps/core/money.py` (montants par devise) et taux du service `rates` |
 | **Options** | Contribuer anonymement, masquer le montant, laisser un message, donner au nom de quelqu'un | Champs `is_anonymous`, `hide_amount`, `message`, `in_honor_of` du modèle `Donation` |
@@ -365,9 +402,13 @@ anomalie est écrite dans le journal.
 
 ---
 
-## 7. Démarrage en local
+## 7. Démarrage en local et vrais paiements
 
-Pré-requis : [uv](https://docs.astral.sh/uv/).
+### 7.1 Installer et lancer
+
+Pré-requis : [uv](https://docs.astral.sh/uv/). Copiez `.env.example` en `.env` et remplissez au minimum
+`DJANGO_SECRET_KEY`, `DJANGO_DEBUG=True`, `SITE_URL=http://127.0.0.1:8000` et `FIELD_ENCRYPTION_KEYS`
+(`uv run python manage.py generate_encryption_key`).
 
 ```powershell
 uv sync
@@ -378,11 +419,11 @@ uv run python manage.py migrate
 ```
 
 ```powershell
-uv run python manage.py seed_demo --contributions
+uv run python manage.py update_exchange_rates
 ```
 
 ```powershell
-uv run python manage.py update_exchange_rates
+uv run python manage.py init_cagnotte --titre "Cagnotte générale 2027" --objectif 5000000 --fin 2027-12-31
 ```
 
 ```powershell
@@ -393,27 +434,96 @@ uv run python manage.py createsuperuser
 uv run python manage.py runserver
 ```
 
-Ouvrez http://127.0.0.1:8000. Le fichier `.env` de développement active le **bac à sable** : un faux
-fournisseur qui permet de tester tout le parcours (succès, refus, annulation, « montant falsifié »). Les
-e-mails s'affichent dans le terminal. `seed_demo --contributions` crée la « Cagnotte générale 2027 »
-(objectif 5 000 000 FCFA), trois cagnottes de projet et des contributions **de démonstration** passées par
-le bac à sable, pour voir le registre rempli. Rien de tout cela n'existe en production.
+Ouvrez http://127.0.0.1:8000. `init_cagnotte` crée la cagnotte générale (ou la met à jour), **sans aucun
+don**. Les cagnottes de projet se créent depuis l'espace association. Les e-mails (reçus, instructions de
+virement) s'affichent dans le terminal tant qu'aucun SMTP n'est configuré. Le compte de l'équipe active la
+double authentification à sa première connexion (lien « Espace équipe » en bas de page).
 
-Le compte administrateur active la double authentification à sa première connexion (lien « Espace équipe »
-en bas de page).
+Sans clé de prestataire, la carte « Contribuer » affiche « Les paiements ouvrent bientôt » : c'est normal.
 
-### Tests
+### 7.2 Brancher Flutterwave en mode test (aucun dossier nécessaire)
+
+Le mode test de Flutterwave utilise **la vraie page de paiement et la vraie API** ; seul l'argent n'est pas
+débité. C'est exactement le parcours final : pour passer au réel, on change seulement la clé.
+
+1. Créez le compte sur [flutterwave.com](https://flutterwave.com), au nom de l'association si possible. Le
+   mode test est disponible tout de suite, sans validation du dossier.
+2. Dans le tableau de bord, passez en **Test mode**, puis **Settings → API Keys** : copiez la **Secret Key**
+   (elle commence par `FLWSECK_TEST-`). Si la page n'affiche qu'un *Client ID* et un *Client Secret*, c'est
+   l'API v4 : voir la [section 0](#0-état-du-projet-à-lire-en-premier).
+3. Dans `.env` :
+
+   ```
+   FLUTTERWAVE_SECRET_KEY=FLWSECK_TEST-...
+   ```
+
+   Ne commitez jamais `.env` (il est dans `.gitignore`) et n'envoyez jamais une clé par e-mail ou message.
+4. Redémarrez le serveur. Le formulaire propose alors **Carte** (USD, EUR, GBP, XAF, XOF…) et **Mobile
+   Money** (XAF, XOF…), et le bandeau « Recette » s'affiche en haut de toutes les pages.
+
+### 7.3 Faire un paiement de test de bout en bout
+
+1. Sur la cagnotte : pays, montant, « Carte bancaire », e-mail, puis « Contribuer ». Le site crée le don
+   (statut « en attente », référence `CF…`) et redirige vers la page hébergée de Flutterwave.
+2. Payez avec une **carte de test** ou un numéro Mobile Money de test, donnés sur la page officielle
+   [Testing helpers](https://developer.flutterwave.com/v3.0/docs/testing). En mode test, le Mobile Money
+   francophone se valide automatiquement après quelques secondes
+   ([documentation](https://developer.flutterwave.com/v3.0/docs/francophone)).
+3. Au retour sur le site, le serveur **relit lui-même** la transaction (`GET /v3/transactions/{id}/verify`)
+   et vérifie la référence, le montant et la devise. Le don passe « payé », le reçu part (terminal), la ligne
+   apparaît au registre et le compteur avance.
+4. Si le donateur ferme la page avant le retour, `reconcile_payments` rattrape le paiement (toutes les
+   5 minutes en production ; en local : `uv run python manage.py reconcile_payments`).
+
+Tout cela fonctionne **sur `localhost`, sans adresse publique**, parce que la confirmation se fait au retour
+du donateur et par la relecture périodique.
+
+Les dons de test sont de vrais enregistrements dans la base locale. La base de production est distincte et
+part de zéro.
+
+### 7.4 Webhooks : il faut une adresse publique
+
+Flutterwave notifie aussi chaque paiement sur `https://VOTRE_DOMAINE/webhooks/flutterwave/`, une adresse
+qu'il ne peut pas joindre sur `localhost`. Le webhook n'est qu'un filet de sécurité (il déclenche la même
+relecture côté serveur), mais il faut le tester avant l'ouverture :
+
+- soit sur le serveur de production ([section 11](#11-déploiement-en-production)) ;
+- soit avec un tunnel temporaire, par exemple `cloudflared tunnel --url http://127.0.0.1:8000`, puis mettre
+  l'adresse fournie dans `SITE_URL`, `DJANGO_ALLOWED_HOSTS` et `DJANGO_CSRF_TRUSTED_ORIGINS`.
+
+Dans **Settings → Webhooks** : l'URL ci-dessus et un *secret hash* de votre choix, recopié dans
+`FLUTTERWAVE_WEBHOOK_HASH`. L'application compare l'en-tête `verif-hash` en temps constant et refuse
+tout le reste.
+
+### 7.5 Passer aux vrais paiements
+
+1. Dossier de l'association et compte bancaire au nom de l'association ([section 4](#4-où-arrive-largent--les-comptes-à-ouvrir)).
+2. Site en ligne sur son domaine, en HTTPS ([section 11](#11-déploiement-en-production)), avec les pages
+   conditions, confidentialité et remboursement remplies : Flutterwave les vérifie.
+3. Dans le tableau de bord : demande d'activation (*Go live*), compte de reversement = compte bancaire de
+   l'association, reversement le plus fréquent possible.
+4. Dans `.env.production` : la clé **live** (`FLWSECK-…`) et le secret hash, puis redémarrage. Le bandeau
+   « Recette » disparaît de lui-même.
+5. Premier vrai don de contrôle (par exemple 500 FCFA en Mobile Money et 1 € par carte) : vérifier le
+   registre, le reçu, la même référence (`tx_ref`) dans le tableau de bord Flutterwave, puis le reversement
+   sur le relevé bancaire.
+
+### 7.6 Tests automatisés
 
 ```powershell
 uv run pytest
 ```
 
-164 tests couvrent notamment : signatures de webhooks falsifiées ou rejouées, montants et devises
+171 tests couvrent notamment : signatures de webhooks falsifiées ou rejouées, montants et devises
 incohérents, double comptabilisation, transitions d'état interdites, redirections ouvertes, fichiers
 piégés, règle des quatre yeux, virement bancaire (instructions, e-mail, confirmation réservée à l'équipe
-avec double authentification, montant réellement reçu), registre public (anonymat, montants masqués, tri,
-filtre par pays), export CSV (accès, injection de formules), paiements crypto partiels, CSRF, limitation de
-débit, en-têtes de sécurité.
+avec double authentification, montant réellement reçu, expiration), registre public (anonymat, montants
+masqués, tri, filtre par pays), export CSV (accès, injection de formules), paiements crypto partiels, CSRF,
+limitation de débit, en-têtes de sécurité, et **l'absence de simulation sur le site** (aucun moyen proposé
+sans clé, bandeau de recette uniquement avec des clés de test, `init_cagnotte` sans don).
+
+Les tests de parcours de don utilisent le fournisseur fictif `sandbox`, activé **uniquement** dans
+`config/test_settings.py`.
 
 ---
 
@@ -427,7 +537,8 @@ apps/
   campaigns/   cagnottes, registre des contributions, espace association, export CSV
   payments/    dons, fournisseurs, webhooks, grand livre en partie double, retraits, virements,
                taux de change et convertisseur
-    providers/ stripe · paypal · flutterwave · cinetpay · wave · nowpayments · btcpay · bank_transfer · sandbox
+    providers/ stripe · paypal · flutterwave · cinetpay · wave · nowpayments · btcpay · bank_transfer
+               (+ sandbox : fournisseur fictif réservé aux tests automatisés)
 templates/     gabarits (carte de la cagnotte, fiche « Contribuer », registre, parcours)
 static/        app.css, app.js, logos des moyens de paiement (img/pay/)
 ```
@@ -490,8 +601,8 @@ journal d'audit l'indique. Réactivez la règle dès qu'un trésorier vous rejoi
 - Export CSV protégé contre l'injection de formules.
 
 **Production**
-- Le démarrage échoue si la configuration est dangereuse (bac à sable actif, `SITE_URL` sans HTTPS, clé de
-  chiffrement absente…).
+- Le démarrage échoue si la configuration est dangereuse (`SITE_URL` sans HTTPS, clé de chiffrement
+  absente…).
 - Conteneurs en lecture seule, sans privilèges, utilisateur non root.
 
 ---
@@ -545,20 +656,32 @@ n'affiche jamais un moyen indisponible. URL de webhook à déclarer chez chacun 
 
 ## 12. Design
 
-L'interface suit la direction « circuit imprimé de la solidarité » : la cagnotte est une carte électronique,
-les pays des donateurs sont des connecteurs, chaque moyen de paiement est une piste de cuivre qui mène au
-compte de l'association. Le système complet (couleurs, typographie, composants, règles) est décrit dans
-[DESIGN.md](DESIGN.md).
+Direction « **la poche commune** », inspirée d'une maquette d'application d'épargne
+([Fintech Smart Saving App UI, Alamin Hossen, Dribbble](https://dribbble.com/shots/27204533-Fintech-Smart-Saving-App-UI)),
+sans en reprendre les écrans : la cagnotte se lit comme une poche d'épargne partagée.
+
+- **Solde** : le total collecté en grand, en blanc sur un dégradé violet, « collectés sur 5 000 000 FCFA ».
+- **Poche** : une carte translucide avec le pourcentage atteint, le montant qui manque, les jours restants et
+  une barre de progression (élément `<progress>`, sans style en ligne à cause de la CSP).
+- **Actions** : une tuile par moyen de paiement **réellement ouvert** ; un clic choisit ce moyen dans le
+  formulaire (et la devise où il est disponible).
+- **Carte « Contribuer »** : formulaire blanc très arrondi, montants suggérés en pilules, moyens de paiement
+  avec leurs logos, bouton noir en pilule.
+- **Projets** : liste de « poches » (une ligne par cagnotte de projet avec sa barre).
+- **Registre** : présenté comme un relevé de compte (avatar, pays, moyen, montant).
+- **Mobile** : barre de navigation flottante en bas de l'écran.
+
+Le système (couleurs, composants, règles) est décrit dans [DESIGN.md](DESIGN.md).
 
 - Logos des moyens de paiement : `static/img/pay/`. Visa, Mastercard, PayPal, Apple Pay, Google Pay,
   Bitcoin, Tether et Ethereum viennent de [Simple Icons](https://simpleicons.org/) (licence CC0) ;
   Orange Money, MTN MoMo et Wave sont des tuiles typographiques aux couleurs des marques, à remplacer par
-  les logos officiels fournis par chaque opérateur une fois les contrats signés (leurs chartes encadrent
-  l'usage des logos).
-- Polices prévues : Chakra Petch, Atkinson Hyperlegible Next et Atkinson Hyperlegible Mono (licence OFL), à
-  auto-héberger dans `static/fonts/`. En attendant, des polices système proches s'affichent.
-- L'identité (nom, logo puce + cœur, couleurs) est **provisoire** : changez le nom avec `ORGANIZATION_NAME`
-  et le logo dans `templates/includes/logo.svg`.
+  les logos officiels fournis par chaque opérateur une fois les contrats signés.
+- Icônes : dessinées en SVG au même trait (`templates/includes/icon.html`).
+- Polices : polices système (Segoe UI Variable sous Windows, police système ailleurs). Une police
+  auto-hébergée dans `static/fonts/` peut être ajoutée plus tard.
+- L'identité (nom, logo) est **provisoire** : changez le nom avec `ORGANIZATION_NAME` et le logo dans
+  `templates/includes/logo.svg` et `static/img/favicon.svg`.
 
 ---
 

@@ -1,10 +1,20 @@
 {% load money %}
-<aside class="datasheet" aria-labelledby="don-titre">
-  <div class="datasheet-head">
+<aside class="give" aria-labelledby="don-titre">
+  <div class="give-head">
     <h2 id="don-titre">Contribuer</h2>
-    <span class="designator">{{ campaign.currency }} · {{ progress.percent }} %</span>
+    {% if payments_open and campaign.is_accepting_donations %}<span class="give-meta">{% include "includes/icon.html" with icon="lock" %}Paiement sécurisé</span>{% endif %}
   </div>
-  {% if campaign.is_accepting_donations %}
+  {% if not campaign.is_accepting_donations %}
+    <p class="give-closed">Cette cagnotte n'accepte plus de contributions.{% if featured and featured.pk != campaign.pk %} <a href="{{ featured.get_absolute_url }}">Contribuer à la cagnotte générale</a>{% endif %}</p>
+  {% elif not payments_open %}
+    <div class="give-soon">
+      <span class="give-soon-icon" aria-hidden="true">{% include "includes/icon.html" with icon="lock" %}</span>
+      <h3>Les paiements ouvrent bientôt</h3>
+      <p>L'association termine l'ouverture de ses comptes chez les prestataires de paiement. Dès qu'ils sont actifs, vous pourrez donner ici par carte, PayPal, Mobile Money ou virement.</p>
+      <p class="muted small">Le compteur et le registre de cette page sont réels : ils restent à zéro jusqu'au premier don confirmé.</p>
+      <a class="btn btn-soft" href="{% url 'how_to_give' %}">Voir comment donner depuis votre pays</a>
+    </div>
+  {% else %}
     {{ donation_config|json_script:"donation-config" }}
     <form id="donation-form" method="post" action="{% url 'donate' campaign.slug %}" novalidate>
       {% csrf_token %}
@@ -18,25 +28,25 @@
 
       <div class="field{% if form.amount.errors %} has-error{% endif %}">
         <label for="{{ form.amount.id_for_label }}">Montant</label>
-        <div data-presets class="presets" aria-label="Montants suggérés"></div>
         <div class="amount-row">
           <input type="text" inputmode="decimal" name="amount" id="{{ form.amount.id_for_label }}" value="{{ form.amount.value|default_if_none:'' }}" autocomplete="off" placeholder="0" required>
           <label class="sr-only" for="{{ form.currency.id_for_label }}">Devise</label>
           {{ form.currency }}
         </div>
+        <div data-presets class="presets" aria-label="Montants suggérés"></div>
         <p class="equivalent" data-equivalent hidden></p>
         {{ form.amount.errors }}
       </div>
 
       <fieldset class="methods">
         <legend>Payer avec</legend>
-        <div class="method-grid">
-          {% for code, meta in methods.items %}
+        <div class="method-list">
+          {% for code, meta in open_methods.items %}
             <label class="method" data-method="{{ code }}">
               <input type="radio" name="method" value="{{ code }}"{% if form.method.value == code %} checked{% endif %}>
+              <span class="method-icon" aria-hidden="true">{% include "includes/icon.html" with icon=meta.icon %}</span>
+              <span class="method-text"><span class="method-name">{{ meta.label }}</span><span class="method-detail">{{ meta.detail }}</span></span>
               {% include "includes/pay_logos.html" with logos=meta.logos %}
-              <span class="method-name">{{ meta.label }}</span>
-              <span class="method-detail">{{ meta.detail }}</span>
             </label>
           {% endfor %}
         </div>
@@ -72,17 +82,14 @@
       <div class="hp" aria-hidden="true"><label for="{{ form.site_web.id_for_label }}">Ne pas remplir</label>{{ form.site_web }}</div>
 
       <div class="preview-line" data-preview>
-        <span class="pad pad-ok" aria-hidden="true"></span>
-        <span class="preview-label">Vous apparaîtrez dans le registre :</span>
+        <span class="preview-label">Vous apparaîtrez dans le registre</span>
         <span class="preview-value" data-preview-value>Votre nom · votre pays · votre montant</span>
       </div>
 
       {% if TURNSTILE_SITE_KEY %}<div class="cf-turnstile field" data-sitekey="{{ TURNSTILE_SITE_KEY }}" data-language="fr"></div>{% endif %}
 
-      <button class="btn-copper btn-block submit-donate" type="submit" data-submit-label="Contribuer">Contribuer</button>
-      <p class="secure-note">{% include "includes/lock.svg" %}<span>Vous payez sur la page sécurisée du prestataire (ou par virement, avec une référence unique). Nous ne voyons jamais vos données bancaires ni votre code Mobile Money.</span></p>
+      <button class="btn btn-dark btn-block submit-donate" type="submit" data-submit-label="Contribuer">Contribuer</button>
+      <p class="secure-note">Vous payez sur la page sécurisée du prestataire (ou par virement, avec une référence unique). Nous ne voyons jamais vos données bancaires ni votre code Mobile Money.</p>
     </form>
-  {% else %}
-    <p class="closed">Cette cagnotte n'accepte plus de contributions.{% if featured and featured.pk != campaign.pk %} <a href="{{ featured.get_absolute_url }}">Contribuer à la cagnotte générale</a>{% endif %}</p>
   {% endif %}
 </aside>

@@ -11,18 +11,22 @@ from .providers import get_provider, sandbox_enabled
 METHODS = {
     "card": {
         "label": "Carte bancaire",
+        "short": "Carte",
+        "icon": "card",
         "detail": "Visa, Mastercard, Apple Pay, Google Pay",
         "logos": ["visa", "mastercard", "applepay", "googlepay"],
     },
-    "paypal": {"label": "PayPal", "detail": "Compte PayPal ou carte via PayPal", "logos": ["paypal"]},
+    "paypal": {"label": "PayPal", "short": "PayPal", "icon": "paypal", "detail": "Compte PayPal ou carte via PayPal", "logos": ["paypal"]},
     "mobile_money": {
         "label": "Mobile Money",
+        "short": "Mobile Money",
+        "icon": "phone",
         "detail": "Orange Money, MTN MoMo : validez sur votre téléphone",
         "logos": ["orange-money", "mtn-momo"],
     },
-    "wave": {"label": "Wave", "detail": "Validez dans l'application Wave", "logos": ["wave"]},
-    "crypto": {"label": "Cryptomonnaies", "detail": "Bitcoin, USDT, USDC, Ethereum", "logos": ["bitcoin", "tether", "ethereum"]},
-    "bank_transfer": {"label": "Virement bancaire", "detail": "Depuis votre banque, avec une référence unique", "logos": ["bank"]},
+    "wave": {"label": "Wave", "short": "Wave", "icon": "wave", "detail": "Validez dans l'application Wave", "logos": ["wave"]},
+    "crypto": {"label": "Cryptomonnaies", "short": "Crypto", "icon": "coin", "detail": "Bitcoin, USDT, USDC, Ethereum", "logos": ["bitcoin", "tether", "ethereum"]},
+    "bank_transfer": {"label": "Virement bancaire", "short": "Virement", "icon": "bank", "detail": "Depuis votre banque, avec une référence unique", "logos": ["bank"]},
 }
 
 

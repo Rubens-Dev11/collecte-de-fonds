@@ -4,8 +4,8 @@
 {% block meta_description %}{{ campaign.summary }}{% endblock %}
 {% block extra_head %}{% include "includes/turnstile.html" %}{% endblock %}
 {% block content %}
-<section class="on-board board">
-  <div class="wrap board-grid">
+<section class="hero">
+  <div class="wrap hero-grid">
     {% include "campaigns/_board.html" %}
     {% include "campaigns/_contribute.html" %}
     {% include "campaigns/_journey.html" %}
@@ -14,20 +14,23 @@
 
 <section class="section">
   <div class="wrap campaign-body">
-    <div>
-      {% if campaign.cover %}<div class="campaign-cover"><img src="{{ campaign.cover.url }}" alt="Illustration de la cagnotte {{ campaign.title }}"></div>{% endif %}
-      <h2>Pourquoi cette cagnotte</h2>
-      <div class="prose">{{ campaign.description }}</div>
-      <hr class="hr">
-      {% include "campaigns/_register.html" %}
+    <div class="main-col">
+      <div class="card-block">
+        {% if campaign.cover %}<div class="campaign-cover"><img src="{{ campaign.cover.url }}" alt="Illustration de la cagnotte {{ campaign.title }}"></div>{% endif %}
+        <h2>Pourquoi cette cagnotte</h2>
+        <div class="prose">{{ campaign.description }}</div>
+      </div>
+      <div class="card-block">
+        {% include "campaigns/_register.html" %}
+      </div>
     </div>
-    <div>
+    <div class="side-col">
       <div class="side-block">
         <h2>Partager la cagnotte</h2>
         <p class="muted small">La diaspora donne surtout quand un proche lui envoie le lien.</p>
         <div class="share-row">
-          <a class="btn btn-copper" href="https://wa.me/?text={{ campaign.title|urlencode }}%20%E2%80%94%20{{ share_url|urlencode }}" rel="noopener noreferrer" target="_blank">WhatsApp</a>
-          <button type="button" class="btn-ghost" data-copy="{{ share_url }}">Copier le lien</button>
+          <a class="btn btn-dark" href="https://wa.me/?text={{ campaign.title|urlencode }}%20%E2%80%94%20{{ share_url|urlencode }}" rel="noopener noreferrer" target="_blank">WhatsApp</a>
+          <button type="button" class="btn btn-soft" data-copy="{{ share_url }}">Copier le lien</button>
         </div>
         <p class="share-url">{{ share_url }}</p>
       </div>
@@ -43,7 +46,7 @@
       <div class="side-block">
         <h3>Où arrive votre argent</h3>
         <p class="small">Tous les paiements aboutissent sur les comptes au nom de l'association, jamais sur un compte personnel. Chaque don porte une référence unique, reprise dans votre reçu et dans notre comptabilité.</p>
-        <a class="btn btn-ghost btn-sm" href="{% url 'how_to_give' %}">Voir le trajet selon votre pays</a>
+        <a class="btn btn-soft btn-sm" href="{% url 'how_to_give' %}">Voir le trajet selon votre pays</a>
       </div>
       {% if can_manage %}
       <div class="side-block">

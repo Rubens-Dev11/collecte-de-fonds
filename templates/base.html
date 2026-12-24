@@ -6,14 +6,15 @@
   <title>{% block head_title %}{% block title %}{{ ORGANIZATION_NAME }}{% endblock %}{% endblock %} · {{ ORGANIZATION_NAME }}</title>
   <meta name="description" content="{% block meta_description %}La cagnotte de {{ ORGANIZATION_NAME }} pour nos projets technologiques. Donnez depuis le Canada, les États-Unis, l'Europe ou l'Afrique : carte bancaire, PayPal, virement, Orange Money, MTN MoMo, Wave.{% endblock %}">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="theme-color" content="#052417">
+  <meta name="theme-color" content="#4a1fd6">
   <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <a class="sr-only skip" href="#contenu">Aller au contenu</a>
-  {% if SANDBOX_ENABLED %}<div class="sandbox-banner" role="status">Mode test : aucun paiement réel n'est effectué.</div>{% endif %}
+  {% if PROVIDER_TEST_MODE %}<div class="test-banner" role="status">Recette : les paiements passent par la vraie page du prestataire, en mode test. Aucune somme n'est débitée.</div>{% endif %}
+  {% with name=request.resolver_match.url_name %}
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="{% url 'home' %}" aria-label="{{ ORGANIZATION_NAME }} — accueil">
@@ -21,33 +22,35 @@
         <span>{{ ORGANIZATION_NAME }}</span>
       </a>
       <nav class="nav" aria-label="Navigation principale">
-        {% with name=request.resolver_match.url_name %}
-        <a class="nav-secondary" href="{% url 'campaign_list' %}"{% if name == 'campaign_list' %} aria-current="page"{% endif %}>Cagnottes</a>
-        <a class="nav-secondary" href="{% url 'how_to_give' %}"{% if name == 'how_to_give' %} aria-current="page"{% endif %}>Comment donner</a>
-        <a class="nav-secondary" href="{% url 'converter' %}"{% if name == 'converter' %} aria-current="page"{% endif %}>Convertisseur</a>
-        <a class="nav-secondary" href="{% url 'security' %}"{% if name == 'security' %} aria-current="page"{% endif %}>Sécurité</a>
-        {% if user.is_staff %}
-          <a href="{% url 'dashboard' %}"{% if name == 'dashboard' %} aria-current="page"{% endif %}>Espace association</a>
-        {% endif %}
-        {% endwith %}
-        <a class="btn btn-copper" href="{% url 'donate_shortcut' %}">Faire un don</a>
+        <a class="nav-link" href="{% url 'campaign_list' %}"{% if name == 'campaign_list' %} aria-current="page"{% endif %}>Cagnottes</a>
+        <a class="nav-link" href="{% url 'how_to_give' %}"{% if name == 'how_to_give' %} aria-current="page"{% endif %}>Comment donner</a>
+        <a class="nav-link" href="{% url 'converter' %}"{% if name == 'converter' %} aria-current="page"{% endif %}>Convertisseur</a>
+        <a class="nav-link" href="{% url 'security' %}"{% if name == 'security' %} aria-current="page"{% endif %}>Sécurité</a>
+        {% if user.is_staff %}<a class="nav-link" href="{% url 'dashboard' %}"{% if name == 'dashboard' %} aria-current="page"{% endif %}>Espace association</a>{% endif %}
+        <a class="btn btn-dark" href="{% url 'donate_shortcut' %}">Faire un don</a>
       </nav>
     </div>
   </header>
 
   <main id="contenu">
-    {% if messages %}
-      <div class="wrap">{% include "includes/messages.html" %}</div>
-    {% endif %}
+    {% if messages %}<div class="wrap messages-wrap">{% include "includes/messages.html" %}</div>{% endif %}
     {% block main %}{% block content %}{% endblock %}{% endblock %}
   </main>
+
+  <nav class="dock" aria-label="Navigation rapide">
+    <a href="{% url 'home' %}"{% if name == 'home' %} aria-current="page"{% endif %}>{% include "includes/icon.html" with icon="home" %}<span>Accueil</span></a>
+    <a href="{% url 'campaign_list' %}"{% if name == 'campaign_list' or name == 'campaign_detail' %} aria-current="page"{% endif %}>{% include "includes/icon.html" with icon="pockets" %}<span>Cagnottes</span></a>
+    <a href="{% url 'how_to_give' %}"{% if name == 'how_to_give' %} aria-current="page"{% endif %}>{% include "includes/icon.html" with icon="route" %}<span>Donner</span></a>
+    <a href="{% url 'converter' %}"{% if name == 'converter' %} aria-current="page"{% endif %}>{% include "includes/icon.html" with icon="swap" %}<span>Devises</span></a>
+  </nav>
+  {% endwith %}
 
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <strong>{{ ORGANIZATION_NAME }}</strong> — la cagnotte de nos projets technologiques.<br>
-        <span class="small">Paiements traités par des prestataires agréés. Nous ne voyons jamais vos données de carte ni votre code Mobile Money.</span>
-        <div class="footer-logos" aria-label="Moyens de paiement acceptés">
+        <p class="footer-name">{{ ORGANIZATION_NAME }}</p>
+        <p class="small">La cagnotte de nos projets technologiques. Paiements traités par des prestataires agréés : nous ne voyons jamais vos données de carte ni votre code Mobile Money.</p>
+        <div class="footer-logos" aria-label="Moyens de paiement que la plateforme sait accepter">
           {% for logo, label in FOOTER_LOGOS %}<span><img src="{% static 'img/pay/'|add:logo|add:'.svg' %}" alt="{{ label }}" loading="lazy"></span>{% endfor %}
         </div>
       </div>

@@ -2,12 +2,12 @@
 {% block title %}Comment donner depuis votre pays{% endblock %}
 {% block meta_description %}Le trajet de votre don depuis le Canada, les États-Unis, l'Europe ou l'Afrique : carte, PayPal, virement, Mobile Money, Wave. Où arrive l'argent et comment il est tracé.{% endblock %}
 {% block content %}
-<section class="on-board board">
+<section class="hero hero-page">
   <div class="wrap">
-    <h1 class="board-title">Le trajet de votre don, de votre pays jusqu'à nous</h1>
-    <p class="board-sub">Choisissez votre région : vous voyez ce que vous faites, qui encaisse, sur quel compte l'argent arrive et comment il est tracé.</p>
+    <h1 class="hero-title">Le trajet de votre don, de votre pays jusqu'à nous</h1>
+    <p class="hero-sub">Choisissez votre région : vous voyez ce que vous faites, qui encaisse, sur quel compte l'argent arrive et comment il est tracé.</p>
     {% include "core/_routes.html" with suffix="" %}
-    {% if featured %}<p><a class="btn btn-copper" href="{{ featured.get_absolute_url }}#don-titre">Contribuer à la cagnotte</a></p>{% endif %}
+    {% if featured %}<p><a class="btn btn-dark" href="{{ featured.get_absolute_url }}#don-titre">Contribuer à la cagnotte</a></p>{% endif %}
   </div>
 </section>
 

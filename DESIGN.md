@@ -1,189 +1,167 @@
 ---
 name: Collecte de fonds de l'association
-description: La cagnotte est un circuit imprimé — chaque don est un composant soudé, chaque moyen de paiement une piste de cuivre.
+description: La cagnotte se lit comme une poche d'épargne partagée — un solde blanc sur dégradé violet, des cartes blanches très arrondies.
 colors:
-  solder-mask: "#0b4d33"
-  solder-mask-deep: "#083826"
-  solder-mask-night: "#052417"
-  trace: "#1f6b4a"
-  trace-dim: "#2b7a57"
-  silkscreen: "#f4f1e6"
-  silkscreen-2: "#b9cdbf"
-  silkscreen-3: "#a3bfae"
-  copper: "#d9a441"
-  copper-hot: "#f0bd55"
-  copper-ink: "#8a5b0e"
+  violet-950: "#170a45"
+  violet-800: "#2f0fa8"
+  violet-700: "#4a1fd6"
+  violet-600: "#5b2df0"
+  violet-500: "#7a52ff"
+  violet-300: "#b9a4ff"
+  violet-200: "#d9cdff"
+  violet-100: "#ece6ff"
+  violet-50: "#f6f3ff"
+  hero-mid: "#5e30f2"
+  hero-light: "#8c68ff"
+  hero-end: "#b39cff"
+  ink: "#14102b"
+  ink-2: "#4b4566"
+  ink-3: "#66607f"
+  line: "#e6e0f7"
+  line-2: "#d4cbee"
   paper: "#ffffff"
-  laminate: "#eef2ed"
-  laminate-2: "#dfe7e0"
-  ink: "#0a1f17"
-  ink-2: "#3f564b"
-  rule: "#cbd8cf"
-  led-red: "#e0483a"
-  error: "#b3261e"
+  page: "#f5f3fb"
+  pill-black: "#0f0b1e"
+  pill-black-hover: "#2a2540"
+  ok: "#0f8a55"
+  ok-bg: "#e5f6ee"
+  error: "#c8243f"
+  error-bg: "#fdecef"
+  warn: "#8a5300"
+  warn-bg: "#fff3df"
 typography:
-  display:
-    fontFamily: "Chakra Petch, Bahnschrift, DIN 2014, Segoe UI, sans-serif"
-    fontSize: "clamp(2rem, 1.3rem + 2.6vw, 3.4rem)"
-    fontWeight: 600
-    lineHeight: 1.08
-    letterSpacing: "-0.01em"
-  total:
-    fontFamily: "Chakra Petch, Bahnschrift, DIN 2014, Segoe UI, sans-serif"
-    fontSize: "clamp(2.6rem, 1.6rem + 4.6vw, 5.4rem)"
+  balance:
+    fontFamily: "Segoe UI Variable Display, Segoe UI, system-ui, -apple-system, Helvetica Neue, Arial, sans-serif"
+    fontSize: "clamp(2.9rem, 1.9rem + 4.6vw, 5rem)"
+    fontWeight: 750
+    lineHeight: 1
+    letterSpacing: "-0.04em"
+  title:
+    fontFamily: "Segoe UI Variable Display, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(2rem, 1.3rem + 2.8vw, 3.4rem)"
     fontWeight: 700
-    lineHeight: 0.95
-    letterSpacing: "-0.03em"
+    lineHeight: 1.15
+    letterSpacing: "-0.035em"
   body:
-    fontFamily: "Atkinson Hyperlegible Next, Atkinson Hyperlegible, Segoe UI, system-ui, sans-serif"
+    fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
     fontSize: "1.0625rem"
     fontWeight: 400
     lineHeight: 1.55
-  data:
-    fontFamily: "Atkinson Hyperlegible Mono, Cascadia Mono, Consolas, ui-monospace, monospace"
-    fontSize: "0.95rem"
-    fontWeight: 700
-    lineHeight: 1.3
-  designator:
-    fontFamily: "Atkinson Hyperlegible Mono, Cascadia Mono, Consolas, ui-monospace, monospace"
-    fontSize: "0.78rem"
-    fontWeight: 400
-    letterSpacing: "0.08em"
+  label:
+    fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
+    fontSize: "0.92rem"
+    fontWeight: 650
 rounded:
-  pad: "3px"
-  sm: "6px"
-  lg: "12px"
-  full: "999px"
+  sm: "12px"
+  md: "18px"
+  lg: "28px"
+  pill: "999px"
 spacing:
-  xs: "0.35rem"
   sm: "0.6rem"
   md: "1rem"
-  lg: "1.75rem"
-  section: "clamp(3rem, 6vw, 5.5rem)"
+  lg: "1.5rem"
+  section: "clamp(2.75rem, 6vw, 5rem)"
 components:
   button-primary:
-    backgroundColor: "{colors.copper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
-    padding: "0.65rem 1.25rem"
+    backgroundColor: "{colors.pill-black}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.pill}"
+    padding: "0.6rem 1.35rem"
     height: "2.9rem"
   button-primary-hover:
-    backgroundColor: "{colors.copper-hot}"
-    textColor: "{colors.ink}"
-  button-ghost:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
-  datasheet:
+    backgroundColor: "{colors.pill-black-hover}"
+  button-soft:
+    backgroundColor: "{colors.violet-100}"
+    textColor: "{colors.violet-800}"
+    rounded: "{rounded.pill}"
+  card:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.lg}"
-    padding: "clamp(1.25rem, 2.2vw, 1.85rem)"
-  connector:
-    backgroundColor: "rgba(5, 36, 23, 0.55)"
-    textColor: "{colors.silkscreen}"
-    rounded: "{rounded.sm}"
-  connector-active:
-    backgroundColor: "rgba(217, 164, 65, 0.12)"
-    textColor: "{colors.silkscreen}"
-  method-pad:
+    padding: "clamp(1.25rem, 2.4vw, 1.85rem)"
+  action-tile:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.md}"
   input:
-    backgroundColor: "{colors.paper}"
+    backgroundColor: "{colors.page}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
-    height: "2.9rem"
+    rounded: "14px"
+    height: "3rem"
+  preset:
+    backgroundColor: "{colors.violet-50}"
+    textColor: "{colors.violet-800}"
+    rounded: "{rounded.pill}"
 ---
 
 # Design System: Collecte de fonds de l'association
 
 ## Overview
 
-**North star : « le circuit imprimé de la solidarité ».** La cagnotte est une carte électronique posée sur l'écran. Les pays des donateurs sont des connecteurs sur le bord gauche ; chaque moyen de paiement est une piste qui mène à la puce U1, le compte de l'association ; les contributions sont les composants soudés, listés dans une nomenclature (le registre). Une barre de 10 LED s'allume par tranche de 10 % de l'objectif.
+**North star : « la poche commune ».** La cagnotte se lit comme une poche d'épargne partagée dans une
+application bancaire : le solde collecté en grand, une poche translucide qui dit où on en est, des tuiles
+pour choisir comment donner, puis des cartes blanches pour agir. Inspiration : une maquette d'application
+d'épargne sur Dribbble ([Fintech Smart Saving App UI](https://dribbble.com/shots/27204533-Fintech-Smart-Saving-App-UI)),
+transposée au don, sans en reprendre les écrans.
 
-Le site refuse le standard des cagnottes en ligne (photo de couverture, barre verte, cartes blanches, cœur). Le vert du vernis épargne domine les zones d'identité ; le papier blanc de la fiche technique porte tout ce qui se lit et se remplit. Le cuivre ne sert qu'à l'argent vivant et à l'action : le total collecté, la piste du pays choisi, le bouton « Contribuer ».
-
-Public : la diaspora (Canada, États-Unis, Europe), souvent sur un téléphone, à qui l'on envoie le lien par WhatsApp, et les donateurs d'Afrique centrale et de l'Ouest qui paient par Mobile Money. La page doit inspirer confiance sans jargon : le circuit rend visible le trajet de l'argent.
+Public : la diaspora (Canada, États-Unis, Europe), surtout sur téléphone, qui reçoit le lien par WhatsApp,
+et les donateurs d'Afrique qui paient par Mobile Money. Le site doit avoir l'air d'une application de
+paiement sérieuse, et ne montrer que ce qui est vrai : aucun moyen de paiement fictif, aucun chiffre inventé.
 
 ## Colors
 
-### Primary
-- **Solder mask** (`#0b4d33`) : fond des zones d'identité (carte, sections de parcours). Trois profondeurs : `#083826` en haut de la carte, `#052417` pour l'en-tête et le pied de page.
-- **Silkscreen** (`#f4f1e6`) : texte sur le vert. Secondaire `#b9cdbf`, repères et petits libellés `#a3bfae`.
-
-### Secondary
-- **Copper** (`#d9a441`) : argent vivant et action. Survol `#f0bd55`. Sur papier, le cuivre lisible est `#8a5b0e`.
-
-### Neutral
-- **Paper** (`#ffffff`) : fiche « Contribuer », blocs latéraux, tableaux.
-- **Laminate** (`#eef2ed`, `#dfe7e0`) : fond des sections claires et des groupes d'options. Jamais de crème.
-- **Ink** (`#0a1f17`, secondaire `#3f564b`) et **rule** (`#cbd8cf`).
+- **Dégradé violet** (`#4a1fd6` → `#5e30f2` → `#8c68ff` → `#b39cff`, de haut en bas) : le héros de chaque page et l'en-tête.
+- **Blanc** : texte sur le violet, cartes, tuiles d'action.
+- **Noir pilule** (`#0f0b1e`) : l'action principale (« Contribuer », « Faire un don »), l'onglet actif, l'élément actif de la barre mobile.
+- **Violet clair** (`#ece6ff`, `#f6f3ff`) : pastilles d'icônes, montants suggérés, sections teintées.
+- **Encre** (`#14102b`, `#4b4566`, `#66607f`) : texte sur blanc, toujours teinté de violet, jamais gris neutre.
+- **Vert / rouge / ambre** : uniquement pour un statut (paiement sécurisé, erreur, à contrôler).
 
 ### Named Rules
-- **Le cuivre se mérite.** Uniquement pour un montant collecté, le trajet choisi, l'action principale, une LED allumée. Jamais pour décorer.
-- **Le rouge est une LED d'erreur.** `#e0483a` / `#b3261e` n'apparaissent que pour une erreur.
-- **Pas de gris sur le vert.** Les textes secondaires sur le vernis sont teintés de vert (`#b9cdbf`, `#a3bfae`).
+- **Le noir agit.** Seule l'action principale est noire ; tout le reste est blanc ou violet clair.
+- **Le blanc compte.** Les montants importants sont blancs sur violet (solde) ou encre sur blanc (registre).
 
 ## Typography
 
-Display technique (Chakra Petch, repli Bahnschrift/DIN), corps très lisible (Atkinson Hyperlegible Next), chiffres et repères en Atkinson Hyperlegible Mono. Les polices sont à auto-héberger dans `static/fonts/` (CSP sans tiers) ; tant qu'elles ne sont pas installées, les replis système s'appliquent.
+Polices système (CSP sans ressource tierce) : Segoe UI Variable sous Windows, la police système ailleurs.
+Chiffres tabulaires partout où il y a des montants.
 
-### Hierarchy
-- **Titre de cagnotte** : display 600, `clamp(2rem, …, 3.4rem)`, équilibré.
-- **Total collecté** : display 700 en cuivre, jusqu'à 5,4rem, chiffres tabulaires. Seul élément autorisé à déborder de la grille.
-- **Corps** : 1,0625rem / 1,55, mesure ≤ 68ch.
-- **Données** (montants, références, presets) : mono 700, chiffres tabulaires.
-- **Repères** (U1, C3, M2, codes pays) : mono 0,78rem, capitales espacées 0,08em.
-
-### Named Rules
-- **Le mono mesure, il ne déguise pas.** Réservé aux montants, références, codes pays et repères de composants.
+- **Solde** : 750, jusqu'à 5rem, `-0.04em`. Le seul élément aussi grand de la page.
+- **Titres de page** : 700, jusqu'à 3,4rem, `-0.035em`, équilibrés.
+- **Corps** : 1,0625rem / 1,55 ; libellés 0,92rem 650.
 
 ## Layout
 
-- Conteneur 1220px. Carte : grille 7/5 (circuit + relevé à gauche, fiche à droite, collante en haut).
-- Circuit : connecteurs (13rem) · pistes SVG étirées · puce U1 (12,5rem). Les pistes sont recalculées en JS sur la position réelle des connecteurs.
-- Sous 900px : une colonne, ordre carte → fiche → trajet. Sous 720px : connecteurs en bande défilante, pistes masquées, bouton « Contribuer » sous le relevé, registre en lignes empilées.
-- Sections : rythme `clamp(3rem, 6vw, 5.5rem)` ; alternance vernis vert / laminé clair.
+- Conteneur 1180px. Héros en deux colonnes : solde + poche + tuiles + trajet à gauche, carte « Contribuer » à droite.
+- Sous 880px : une colonne (solde → formulaire → trajet), navigation dans une barre flottante en bas.
+- Le héros violet se termine par de grands arrondis (jusqu'à 48px) sur le fond lavande de la page.
 
 ## Elevation & Depth
 
-Une seule ombre : la fiche technique posée sur la carte (`0 18px 40px -18px rgba(3,20,12,.55), 0 2px 6px rgba(3,20,12,.18)`). La puce U1 a une ombre portée courte. Les LED allumées ont une lueur cuivrée, effet de LED réel. Rien d'autre ne flotte.
+- Cartes : `0 1px 2px` + `0 14px 34px -16px` violet nuit à 22 %.
+- Carte « Contribuer » et tuiles au survol : ombre flottante `0 32px 64px -28px` à 55 %.
+- Poche et barre mobile : verre dépoli (`backdrop-filter: blur`), seul usage du flou.
 
 ## Shapes
 
-Rayons : 3px (pastilles, broches), 6px (boutons, champs, connecteurs), 12px (fiche, blocs). Une seule épaisseur de piste (2px) pour pistes, contours de connecteurs et étapes du trajet.
-
-**États = formes** : pastille pleine cerclée de cuivre = confirmé ; anneau = en attente (tourne en grand format) ; croix rouge = échoué ; triangle = à contrôler.
+Rayons 12 / 18 / 28px et pilules. Icônes dessinées en SVG au même trait (1,8px), dans des pastilles rondes violet clair.
 
 ## Components
 
-### Buttons
-- **Primaire cuivre** : fond `#d9a441`, texte encre, liseré intérieur bas ; survol `#f0bd55`. Libellé d'action précis : « Contribuer 80 € ».
-- **Fantôme** : bord `#cbd8cf` sur papier, bord silkscreen translucide sur le vert.
-
-### Cards / Containers
-- **Fiche « Contribuer »** (datasheet) : papier blanc, filet encre 2px sous le titre, repère « XAF · 9 % » à droite.
-- **Connecteur** : bloc vernis foncé, 4 broches, nom de région + codes pays ; actif = bord et broches cuivre, pastille de sortie pleine.
-- **Puce U1** : boîtier noir-vert, broches cuivre sur les côtés, point de broche 1.
-- **Module** (cagnotte de projet) : ligne de nomenclature M1, M2… avec mini-barre de LED, jamais une grille de cartes identiques.
-
-### Inputs / Fields
-- Champs 2,9rem, bord `#9fb3a7`, focus vert + halo 3px. Sélecteurs à chevron dessiné. Montant en mono 1,25rem.
-- **Pastilles de paiement** : logo(s) de marque + nom + détail ; cochée = bord vert + fond `#f1f7f2`.
-- **Aperçu « Vous apparaîtrez »** : cadre pointillé avec pastille confirmée.
-
-### Navigation
-- En-tête vernis nuit, liens silkscreen soulignés cuivre au survol / page courante, bouton « Faire un don » cuivre.
-- Onglets de région : boutons-connecteurs, `aria-selected`, flèches clavier.
+- **Solde** : propriétaire de la cagnotte + bouton partager, titre, total, objectif.
+- **Poche** : icône cible, « X % de l'objectif », « Il manque … », jours restants, barre `<progress>`.
+- **Tuiles d'action** : une par moyen de paiement ouvert ; un clic choisit ce moyen dans le formulaire.
+- **Carte « Contribuer »** : pays, montant + devise, montants suggérés en pilules, moyens de paiement en lignes avec logos, options, aperçu de la ligne du registre, bouton noir.
+- **État « Les paiements ouvrent bientôt »** : remplace le formulaire tant qu'aucun prestataire n'est branché.
+- **Trajet du don** : quatre étapes numérotées dans des pastilles, la dernière pleine.
+- **Poches de projet** : liste de lignes (icône, titre, barre, montant, pourcentage).
+- **Registre** : relevé (avatar initiale, nom, pays · moyen · date, montant ou « montant masqué »).
+- **Barre mobile** : quatre icônes, l'active dans un rond noir.
 
 ## Do's and Don'ts
 
-- **Do** montrer le trajet de l'argent pour le pays et le moyen choisis, avant le paiement.
-- **Do** afficher les vrais logos des moyens de paiement (Simple Icons CC0 ou tuiles typographiques aux couleurs de la marque).
-- **Do** garder le registre lisible : nom ou « Anonyme », code pays, moyen, montant ou « montant masqué ».
-- **Don't** utiliser de crème, de serif éditorial, de dégradé de texte ou de cartes icône + titre + texte identiques.
-- **Don't** utiliser d'emoji ou de glyphes Unicode comme icônes (✓, ⇄…) ; dessiner en SVG au même trait.
-- **Don't** mettre du cuivre sur un élément qui ne représente ni de l'argent ni l'action principale.
-- **Don't** inventer de preuves (témoignages, chiffres, logos de partenaires) : tout ce qui n'existe pas encore reste un emplacement « à remplacer ».
+- **Do** n'afficher que les moyens de paiement réellement configurés.
+- **Do** afficher les vrais logos des moyens de paiement.
+- **Don't** inventer de contributions, de témoignages ou de chiffres : vides, les compteurs restent à zéro.
+- **Don't** utiliser d'étiquette au-dessus des titres, de texte en dégradé ou d'emoji comme icône.
+- **Don't** mettre de style en ligne (CSP) : les largeurs de progression passent par `<progress>`.

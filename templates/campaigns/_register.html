@@ -2,7 +2,7 @@
 <section class="register" id="registre" aria-labelledby="registre-titre">
   <div class="section-head">
     <div>
-      <h2 id="registre-titre">Registre des contributions · {{ contributors.total }}</h2>
+      <h2 id="registre-titre">Registre des contributions <span class="count">{{ contributors.total }}</span></h2>
       <p>Chaque ligne est un paiement confirmé par le prestataire. Les noms et montants masqués restent connus de l'équipe et figurent dans la comptabilité.</p>
     </div>
   </div>
@@ -20,31 +20,33 @@
         <option value="">Tous les pays</option>
         {% for c in contributors.countries %}<option value="{{ c.code }}"{% if c.code == contributors.country %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
       </select>
-      <button class="btn-sm btn-ghost" type="submit" data-js-hide>Filtrer</button>
+      <button class="btn btn-soft btn-sm" type="submit" data-js-hide>Filtrer</button>
     </form>
     {% endif %}
   </div>
   {% endif %}
   {% if contributors.rows %}
-  <table class="bom">
-    <thead><tr><th scope="col">Réf.</th><th scope="col">Contributeur</th><th scope="col">Pays</th><th scope="col">Moyen</th><th scope="col" class="num">Montant</th><th scope="col">Quand</th></tr></thead>
-    <tbody>
-      {% for r in contributors.rows %}
-      <tr>
-        <td class="ref">C{{ forloop.counter }}</td>
-        <td class="who-cell"><div class="who"><span class="avatar" aria-hidden="true">{{ r.initial }}</span><span><span class="who-name">{{ r.name }}</span>{% if r.in_honor_of %}<span class="who-msg">au nom de {{ r.in_honor_of }}</span>{% endif %}{% if r.message %}<span class="who-msg">« {{ r.message }} »</span>{% endif %}</span></div></td>
-        <td class="country-cell">{% if r.country %}<span class="cc">{{ r.country }}</span>{{ r.country_name }}{% else %}<span class="muted">—</span>{% endif %}</td>
-        <td class="method-cell">{{ r.method }}</td>
-        <td class="num">{% if r.amount_minor is None %}<span class="hidden-amount">montant masqué</span>{% else %}{{ r.amount_minor|money:r.currency }}{% endif %}</td>
-        <td class="when-cell"><span class="when">{% if r.paid_at %}il y a {{ r.paid_at|timesince }}{% endif %}</span></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <ul class="tx-list">
+    {% for r in contributors.rows %}
+    <li class="tx">
+      <span class="avatar" aria-hidden="true">{{ r.initial }}</span>
+      <div class="tx-main">
+        <span class="tx-name">{{ r.name }}</span>
+        <span class="tx-meta">{% if r.country %}<span class="cc">{{ r.country }}</span>{{ r.country_name }} · {% endif %}{{ r.method }}{% if r.paid_at %} · il y a {{ r.paid_at|timesince }}{% endif %}</span>
+        {% if r.in_honor_of %}<span class="tx-msg">au nom de {{ r.in_honor_of }}</span>{% endif %}
+        {% if r.message %}<span class="tx-msg">« {{ r.message }} »</span>{% endif %}
+      </div>
+      <span class="tx-amount">{% if r.amount_minor is None %}<span class="hidden-amount">montant masqué</span>{% else %}{{ r.amount_minor|money:r.currency }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
   {% if contributors.total > contributors.rows|length %}<p class="muted small">{{ contributors.rows|length }} lignes affichées sur {{ contributors.total }}.</p>{% endif %}
   {% elif contributors.country %}
     <div class="empty">Aucune contribution depuis ce pays pour l'instant. <a href="?tri={{ contributors.sort }}#registre">Voir tous les pays</a></div>
   {% else %}
-    <div class="empty">Le registre est vide : votre contribution sera la première ligne.</div>
+    <div class="empty">
+      <span class="empty-icon" aria-hidden="true">{% include "includes/icon.html" with icon="people" %}</span>
+      <p><strong>Aucune contribution pour l'instant.</strong> Chaque don confirmé par le prestataire apparaîtra ici, avec le pays et le moyen de paiement.</p>
+    </div>
   {% endif %}
 </section>

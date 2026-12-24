@@ -4,13 +4,12 @@
 {% block content %}
 <div class="wrap form-narrow">
   <div class="page-head">
-    <span class="eyebrow">Diaspora</span>
     <h1>Convertisseur de devises</h1>
     <p class="lead">Combien représente votre don en francs CFA, en euros ou en dollars ? Choisissez parmi {{ converter.count }} devises.</p>
   </div>
   {% include "includes/converter.html" %}
   <div class="section row">
-    <a class="btn btn-accent" href="{% url 'donate_shortcut' %}">Faire un don</a>
+    <a class="btn btn-dark" href="{% url 'donate_shortcut' %}">Faire un don</a>
     <a class="btn btn-ghost" href="{% url 'campaign_list' %}">Voir nos projets</a>
   </div>
 </div>

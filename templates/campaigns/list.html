@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Les cagnottes{% endblock %}
 {% block content %}
-<section class="on-board board">
+<section class="hero hero-page">
   <div class="wrap">
-    <h1 class="board-title">Les cagnottes</h1>
-    <p class="board-sub">La cagnotte générale finance l'ensemble de nos actions ; chaque projet a aussi la sienne, avec son objectif et son registre.</p>
-    <form class="row" method="get" role="search">
+    <h1 class="hero-title">Les cagnottes</h1>
+    <p class="hero-sub">La cagnotte générale finance l'ensemble de nos actions ; chaque projet a aussi la sienne, avec son objectif et son registre.</p>
+    <form class="search-bar" method="get" role="search">
       <label class="sr-only" for="q">Rechercher</label>
       <input id="q" type="search" name="q" value="{{ q }}" placeholder="Rechercher une cagnotte…" maxlength="80">
       <label class="sr-only" for="categorie">Catégorie</label>
@@ -13,14 +13,14 @@
         <option value="">Toutes les catégories</option>
         {% for value, label in categories %}<option value="{{ value }}"{% if value == category %} selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
-      <button class="btn-copper" type="submit">Filtrer</button>
+      <button class="btn btn-dark" type="submit">Filtrer</button>
     </form>
   </div>
 </section>
 <section class="section">
   <div class="wrap">
   {% if page.object_list %}
-    {% include "campaigns/_modules.html" with modules=page.object_list %}
+    <div class="card-block">{% include "campaigns/_modules.html" with modules=page.object_list %}</div>
     {% if page.has_other_pages %}
       <nav class="pagination" aria-label="Pagination">
         {% if page.has_previous %}<a class="btn btn-ghost btn-sm" href="?q={{ q|urlencode }}&categorie={{ category }}&page={{ page.previous_page_number }}">Précédent</a>{% endif %}

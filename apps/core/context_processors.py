@@ -1,5 +1,7 @@
 from django.conf import settings
 
+from apps.payments.providers import providers_in_test_mode
+
 from .turnstile import turnstile_enabled
 
 FOOTER_LOGOS = (
@@ -16,6 +18,6 @@ def site(request):
         "ADMIN_URL": settings.ADMIN_URL,
         "SITE_URL": settings.SITE_URL,
         "TURNSTILE_SITE_KEY": settings.TURNSTILE_SITE_KEY if turnstile_enabled() else "",
-        "SANDBOX_ENABLED": settings.PAYMENTS["SANDBOX_ENABLED"],
+        "PROVIDER_TEST_MODE": providers_in_test_mode(),
         "FOOTER_LOGOS": FOOTER_LOGOS,
     }

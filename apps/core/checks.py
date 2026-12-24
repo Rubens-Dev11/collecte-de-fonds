@@ -19,15 +19,6 @@ def production_safety(app_configs, **kwargs):
             )
         )
 
-    if payments["SANDBOX_ENABLED"] and not settings.DEBUG:
-        issues.append(
-            Error(
-                "Le fournisseur de paiement fictif (bac à sable) est activé hors mode DEBUG.",
-                hint="PAYMENTS_SANDBOX_ENABLED=False en production.",
-                id="collecte.E002",
-            )
-        )
-
     if not settings.DEBUG and not settings.SITE_URL.startswith("https://"):
         issues.append(Error("SITE_URL doit être en https:// en production.", id="collecte.E003"))
 

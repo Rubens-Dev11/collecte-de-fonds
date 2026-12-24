@@ -1,5 +1,7 @@
 """Cagnotte : virement bancaire, options du donateur, registre public, export, pages de parcours."""
 
+import re
+
 import pytest
 from django.core import mail
 from django.urls import reverse
@@ -156,7 +158,7 @@ def test_register_respects_anonymity_and_hidden_amounts(client, campaign, donati
     assert "Paul Discret" in page and "montant masqué" in page
     assert "9 990 FCFA" not in page.replace("\u202f", " ").replace("\xa0", " ")
     assert "Pas Encore Payé" not in page
-    assert "3 pays" in page.replace("</strong> ", " ").replace("<strong>", "")
+    assert re.search(r"<strong>3</strong>\s*<span>pays donateurs", page)
 
 
 def test_register_sort_and_country_filter(client, campaign, donation_factory):

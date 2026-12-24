@@ -5,8 +5,8 @@
 {% block content %}
 {% if featured %}
   {% with campaign=featured %}
-  <section class="on-board board">
-    <div class="wrap board-grid">
+  <section class="hero">
+    <div class="wrap hero-grid">
       {% include "campaigns/_board.html" %}
       {% include "campaigns/_contribute.html" %}
       {% include "campaigns/_journey.html" %}
@@ -14,52 +14,49 @@
   </section>
   {% endwith %}
 {% else %}
-  <section class="on-board board">
-    <div class="wrap">
-      <h1 class="board-title">La cagnotte de {{ ORGANIZATION_NAME }} ouvre bientôt.</h1>
-      <p class="board-sub">Nous préparons la première cagnotte. Revenez dans quelques jours, ou suivez nos projets.</p>
+  <section class="hero">
+    <div class="wrap hero-empty">
+      <h1 class="hero-title">La cagnotte de {{ ORGANIZATION_NAME }} ouvre bientôt.</h1>
+      <p class="hero-sub">Nous préparons la première cagnotte. Revenez dans quelques jours.</p>
     </div>
   </section>
 {% endif %}
 
-<section class="on-board section-dark" aria-labelledby="routes-titre">
+{% if featured %}
+<section class="section">
+  <div class="wrap{% if projects %} split{% endif %}">
+    {% if projects %}
+    <div class="card-block" aria-labelledby="projets-titre">
+      <div class="block-head">
+        <h2 id="projets-titre">Les projets</h2>
+        <a class="text-link" href="{% url 'campaign_list' %}">Tout voir</a>
+      </div>
+      <p class="block-sub">Chaque projet a sa cagnotte, son objectif et son registre.</p>
+      {% include "campaigns/_modules.html" with modules=projects %}
+    </div>
+    {% endif %}
+    <div class="card-block">
+      {% include "campaigns/_register.html" %}
+      {% if contributors.total > contributors.rows|length %}<a class="text-link" href="{{ featured.get_absolute_url }}#registre">Tout le registre</a>{% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section section-tint" aria-labelledby="routes-titre">
   <div class="wrap">
     <div class="section-head">
       <div>
         <h2 id="routes-titre">Donner depuis votre pays</h2>
-        <p>Canada, États-Unis, Europe ou Afrique : chaque moyen de paiement suit un trajet précis jusqu'au compte de l'association. Choisissez votre région.</p>
+        <p>Canada, États-Unis, Europe ou Afrique : chaque moyen de paiement suit un trajet précis jusqu'au compte de l'association.</p>
       </div>
-      <a class="btn btn-ghost btn-sm" href="{% url 'how_to_give' %}">Tous les détails</a>
+      <a class="btn btn-soft btn-sm" href="{% url 'how_to_give' %}">Tous les détails</a>
     </div>
     {% include "core/_routes.html" with suffix="-home" %}
   </div>
 </section>
 
-{% if projects %}
-<section class="section" aria-labelledby="projets-titre">
-  <div class="wrap">
-    <div class="section-head">
-      <div>
-        <h2 id="projets-titre">Les projets à financer</h2>
-        <p>Chaque projet a sa propre cagnotte, son objectif et son registre. Vous pouvez aussi soutenir l'ensemble avec la cagnotte générale.</p>
-      </div>
-      <a class="btn btn-ghost btn-sm" href="{% url 'campaign_list' %}">Toutes les cagnottes</a>
-    </div>
-    {% include "campaigns/_modules.html" with modules=projects %}
-  </div>
-</section>
-{% endif %}
-
-{% if featured %}
-<section class="section">
-  <div class="wrap">
-    {% include "campaigns/_register.html" %}
-    {% if contributors.total > contributors.rows|length %}<a class="btn btn-ghost btn-sm" href="{{ featured.get_absolute_url }}#registre">Tout le registre</a>{% endif %}
-  </div>
-</section>
-{% endif %}
-
-<section class="on-board section-dark" aria-labelledby="argent-titre">
+<section class="section" aria-labelledby="argent-titre">
   <div class="wrap">
     <div class="section-head">
       <div>
@@ -67,22 +64,22 @@
         <p>Tous les trajets se rejoignent sur les comptes de l'association. Rien ne passe par un compte personnel.</p>
       </div>
     </div>
-    <div class="flow-map">
-      <div class="flow-col"><h3>Vous payez</h3><ul><li>Carte Visa, Mastercard</li><li>PayPal</li><li>Orange Money, MTN MoMo</li><li>Wave</li><li>Virement bancaire</li>{% if crypto_available %}<li>Cryptomonnaies</li>{% endif %}</ul></div>
-      <div class="flow-col"><h3>Encaissé par</h3><ul><li>Prestataire de cartes</li><li>PayPal</li><li>Agrégateur Mobile Money</li><li>Wave Business</li><li>Votre banque, sans intermédiaire</li>{% if crypto_available %}<li>Passerelle crypto</li>{% endif %}</ul></div>
-      <div class="flow-col"><h3>Arrive sur</h3><ul><li class="is-key">Compte bancaire de l'association</li><li>Compte PayPal Business, viré ensuite</li>{% if crypto_available %}<li>Portefeuille crypto de l'association</li>{% endif %}</ul></div>
-      <div class="flow-col"><h3>Finance</h3><ul><li class="is-key">Les projets</li><li>Chaque retrait validé par deux personnes de l'équipe</li></ul></div>
-    </div>
+    <ol class="flow-map">
+      <li class="flow-col"><h3>Vous payez</h3><ul><li>Carte Visa, Mastercard</li><li>PayPal</li><li>Orange Money, MTN MoMo</li><li>Wave</li><li>Virement bancaire</li>{% if crypto_available %}<li>Cryptomonnaies</li>{% endif %}</ul></li>
+      <li class="flow-col"><h3>Encaissé par</h3><ul><li>Prestataire de cartes</li><li>PayPal</li><li>Agrégateur Mobile Money</li><li>Wave Business</li><li>Votre banque, sans intermédiaire</li>{% if crypto_available %}<li>Passerelle crypto</li>{% endif %}</ul></li>
+      <li class="flow-col"><h3>Arrive sur</h3><ul><li class="is-key">Compte bancaire de l'association</li><li>Compte PayPal Business, viré ensuite</li>{% if crypto_available %}<li>Portefeuille crypto de l'association</li>{% endif %}</ul></li>
+      <li class="flow-col"><h3>Finance</h3><ul><li class="is-key">Les projets</li><li>Chaque retrait validé par deux personnes de l'équipe</li></ul></li>
+    </ol>
     <ul class="promises">
-      <li><span class="pad pad-ok" aria-hidden="true"></span><span><strong>Vérifié avant d'être compté.</strong> Un don n'entre au registre qu'une fois confirmé par le prestataire, montant et devise compris.</span></li>
-      <li><span class="pad pad-ok" aria-hidden="true"></span><span><strong>Une référence par don.</strong> Elle figure sur votre reçu, dans le registre de l'équipe et chez le prestataire.</span></li>
-      <li><span class="pad pad-ok" aria-hidden="true"></span><span><strong>Comptabilité inaltérable.</strong> Chaque mouvement est écrit en double et ne peut plus être modifié.</span></li>
-      <li><span class="pad pad-ok" aria-hidden="true"></span><span><strong>Aucune donnée de carte chez nous.</strong> Vous payez sur la page sécurisée du prestataire agréé.</span></li>
+      <li>{% include "includes/icon.html" with icon="check" %}<span><strong>Vérifié avant d'être compté.</strong> Un don n'entre au registre qu'une fois confirmé par le prestataire, montant et devise compris.</span></li>
+      <li>{% include "includes/icon.html" with icon="check" %}<span><strong>Une référence par don.</strong> Elle figure sur votre reçu, dans le registre de l'équipe et chez le prestataire.</span></li>
+      <li>{% include "includes/icon.html" with icon="check" %}<span><strong>Comptabilité inaltérable.</strong> Chaque mouvement est écrit en double et ne peut plus être modifié.</span></li>
+      <li>{% include "includes/icon.html" with icon="check" %}<span><strong>Aucune donnée de carte chez nous.</strong> Vous payez sur la page sécurisée du prestataire agréé.</span></li>
     </ul>
   </div>
 </section>
 
-<section class="section" id="convertisseur" aria-labelledby="conv-titre">
+<section class="section section-tint" id="convertisseur" aria-labelledby="conv-titre">
   <div class="wrap converter-section">
     <div>
       <h2 id="conv-titre">Combien vaut mon don en francs CFA ?</h2>

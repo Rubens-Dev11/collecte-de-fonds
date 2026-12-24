@@ -290,9 +290,9 @@ USE_TZ = True
 # Paiements
 # ---------------------------------------------------------------------------
 PAYMENTS = {
-    # Fournisseur fictif pour tester tout le parcours sans clé réelle.
-    # Interdit en production (contrôle système apps.core.checks).
-    "SANDBOX_ENABLED": env.bool("PAYMENTS_SANDBOX_ENABLED", default=DEBUG),
+    # Fournisseur fictif réservé à la suite de tests automatisés (config/test_settings.py).
+    # Il n'est activable par aucune variable d'environnement : le site n'affiche que de vrais prestataires.
+    "SANDBOX_ENABLED": False,
     # Commission de la plateforme en points de base (100 = 1 %).
     "PLATFORM_FEE_BPS": env.int("PLATFORM_FEE_BPS", default=0),
     "HTTP_TIMEOUT": (5, 20),

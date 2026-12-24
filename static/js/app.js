@@ -34,47 +34,9 @@
 
   function each(nodes, fn) { Array.prototype.forEach.call(nodes, fn); }
 
-  // --- Circuit : la piste du pays choisi s'allume ---------------------------
+  // --- Région du donateur : les onglets « Comment donner » suivent le pays choisi
   function setRegion(region) {
-    each(document.querySelectorAll("[data-circuit]"), function (circuit) {
-      var active = null;
-      each(circuit.querySelectorAll("[data-region]"), function (el) {
-        var on = el.getAttribute("data-region") === region;
-        el.classList.toggle("is-active", on);
-        if (on && el.tagName.toLowerCase() === "path") active = el;
-      });
-      var current = circuit.querySelector("[data-current]");
-      if (!current || !active || reduceMotion) return;
-      current.setAttribute("d", active.getAttribute("d"));
-      current.classList.remove("is-flowing");
-      void current.getBoundingClientRect(); // relance l'animation
-      current.classList.add("is-flowing");
-    });
     each(document.querySelectorAll("[data-tabs]"), function (tabs) { selectTab(tabs, region, false); });
-  }
-
-  function layoutCircuits() {
-    each(document.querySelectorAll("[data-circuit]"), function (circuit) {
-      var svg = circuit.querySelector("svg.traces");
-      var chip = circuit.querySelector(".chip");
-      if (!svg || !chip) return;
-      var box = svg.getBoundingClientRect();
-      if (!box.height || !box.width) return; // masqué (mobile)
-      var chipBox = chip.getBoundingClientRect();
-      var connectors = circuit.querySelectorAll(".connector");
-      var n = connectors.length;
-      each(connectors, function (c, i) {
-        var r = c.getBoundingClientRect();
-        var y = ((r.top + r.height / 2) - box.top) / box.height * 100;
-        var spread = Math.min(chipBox.height * 0.7, 30 * n) / (n > 1 ? n - 1 : 1);
-        var ty = ((chipBox.top + chipBox.height / 2) - box.top + (i - (n - 1) / 2) * spread) / box.height * 100;
-        var bend = 18 + Math.abs(i - (n - 1) / 2) * 5;
-        var d = Math.abs(y - ty) < 0.5 ? "M0 " + y.toFixed(2) + " H100"
-          : "M0 " + y.toFixed(2) + " H" + bend.toFixed(1) + " L" + (bend + 22).toFixed(1) + " " + ty.toFixed(2) + " H100";
-        var path = svg.querySelector('path[data-region="' + c.getAttribute("data-region") + '"]');
-        if (path) path.setAttribute("d", d);
-      });
-    });
   }
 
   // --- Onglets des régions --------------------------------------------------
@@ -374,6 +336,41 @@
     });
   }
 
+  // --- Tuiles de paiement du solde : préselectionnent le moyen dans le formulaire
+  function initPickMethod() {
+    var form = document.getElementById("donation-form");
+    if (!form) return;
+    each(document.querySelectorAll("[data-pick-method]"), function (link) {
+      link.addEventListener("click", function (e) {
+        var code = link.getAttribute("data-pick-method");
+        var radio = form.querySelector('[name=method][value="' + code + '"]');
+        var label = radio && radio.closest("[data-method]");
+        if (!radio) return;
+        if (label && label.hidden) {
+          // Moyen indisponible dans la devise affichée (ex. Mobile Money en dollars) :
+          // on bascule sur une devise où il est ouvert, le franc CFA en priorité.
+          var cfgNode = document.getElementById("donation-config");
+          var cfg = cfgNode ? JSON.parse(cfgNode.textContent) : { methods: {} };
+          var currency = form.querySelector("[name=currency]");
+          var candidates = ["XAF", "XOF"].concat(Object.keys(cfg.methods || {}));
+          var target = candidates.filter(function (c) {
+            return (cfg.methods[c] || []).indexOf(code) !== -1 &&
+              Array.prototype.some.call(currency.options, function (o) { return o.value === c; });
+          })[0];
+          if (!target) return; // simple ancre vers le formulaire
+          currency.value = target;
+          currency.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        e.preventDefault();
+        radio.checked = true;
+        radio.dispatchEvent(new Event("change", { bubbles: true }));
+        form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+        var amount = form.querySelector("[name=amount]");
+        if (amount) window.setTimeout(function () { amount.focus({ preventScroll: true }); }, reduceMotion ? 0 : 450);
+      });
+    });
+  }
+
   function initProgressive() {
     each(document.querySelectorAll("[data-js-only]"), function (el) { el.hidden = false; });
     each(document.querySelectorAll("[data-js-hide]"), function (el) { el.hidden = true; });
@@ -383,14 +380,10 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    layoutCircuits();
-    var lit = document.querySelector("[data-circuit] .connector.is-active");
-    if (lit) setRegion(lit.getAttribute("data-region")); // le courant parcourt la piste une fois au chargement
-    var resizeTimer;
-    window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(layoutCircuits, 120); });
     initProgressive();
     initTabs();
     initDonationForm();
+    initPickMethod();
     initConverter();
     initCopy();
     initConfirm();

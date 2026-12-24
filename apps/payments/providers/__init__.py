@@ -52,3 +52,22 @@ def provider_names() -> list[str]:
 
 def sandbox_enabled() -> bool:
     return bool(settings.PAYMENTS["SANDBOX_ENABLED"])
+
+
+def providers_in_test_mode() -> bool:
+    """Un vrai prestataire est-il branché avec des clés de TEST (aucun débit réel) ?
+
+    Sert à afficher un bandeau honnête pendant la phase de recette : les pages de paiement
+    sont les vraies, mais l'argent n'est pas débité.
+    """
+    payments = settings.PAYMENTS
+    flw = payments.get("FLUTTERWAVE", {}).get("SECRET_KEY", "")
+    stripe_key = payments.get("STRIPE", {}).get("SECRET_KEY", "")
+    paypal = payments.get("PAYPAL", {})
+    nowpayments = payments.get("NOWPAYMENTS", {})
+    return any((
+        flw.startswith("FLWSECK_TEST"),
+        stripe_key.startswith("sk_test_"),
+        bool(paypal.get("CLIENT_ID")) and paypal.get("MODE", "sandbox") == "sandbox",
+        bool(nowpayments.get("API_KEY")) and "sandbox" in nowpayments.get("API_URL", ""),
+    ))

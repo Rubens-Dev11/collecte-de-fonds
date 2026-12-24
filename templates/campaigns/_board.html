@@ -1,47 +1,44 @@
 {% load money %}
-<div class="board-main">
+<div class="wallet">
   {% if not campaign.is_public %}<p class="preview-flag">Aperçu réservé à l'équipe · statut : {{ campaign.get_status_display }}</p>{% endif %}
-  <h1 class="board-title">{{ campaign.title }}</h1>
-  <p class="board-sub">{{ campaign.summary }}</p>
-  <p class="owner-line"><span class="designator">U1</span><span>Cagnotte de <strong>{{ campaign.beneficiary_name }}</strong></span>{% if campaign.ends_at %}<span aria-hidden="true">·</span><span>jusqu'au {{ campaign.ends_at|date:"j F Y" }}</span>{% endif %}</p>
-
-  <div class="circuit" data-circuit>
-    <ul class="connectors" aria-label="Pays d'où l'on peut donner">
-      {% for r in board_regions %}
-      <li class="connector{% if r.code == current_region %} is-active{% endif %}" data-region="{{ r.code }}">
-        <span class="connector-pins" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="connector-name">{{ r.name }}</span>
-        <span class="connector-codes">{{ r.connectors|join:" · " }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-    <svg class="traces" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path data-region="amerique" d="M0 8.7 H22 L42 40 H100"{% if current_region == "amerique" %} class="is-active"{% endif %}/>
-      <path data-region="europe" d="M0 29.4 H30 L46 45 H100"{% if current_region == "europe" %} class="is-active"{% endif %}/>
-      <path data-region="cemac" d="M0 50 H100"{% if current_region == "cemac" %} class="is-active"{% endif %}/>
-      <path data-region="uemoa" d="M0 70.6 H30 L46 55 H100"{% if current_region == "uemoa" %} class="is-active"{% endif %}/>
-      <path data-region="monde" d="M0 91.3 H22 L42 60 H100"{% if current_region == "monde" %} class="is-active"{% endif %}/>
-      <path class="current" data-current pathLength="100" stroke-dasharray="8 100" d="M0 50 H100"/>
-    </svg>
-    <div class="chip">
-      <span class="chip-dot" aria-hidden="true"></span>
-      <span class="chip-ref">U1</span>
-      <span class="chip-name">{{ campaign.title|truncatechars:42 }}</span>
-      <span class="chip-dest">Compte de l'association · {{ campaign.currency }}</span>
-    </div>
+  <div class="wallet-top">
+    <p class="wallet-owner"><span class="avatar avatar-light" aria-hidden="true">{% include "includes/logo.svg" %}</span><span>Cagnotte de <strong>{{ campaign.beneficiary_name }}</strong></span></p>
+    <button type="button" class="icon-btn" data-copy="{{ share_url }}" aria-label="Copier le lien de la cagnotte">{% include "includes/icon.html" with icon="share" %}</button>
   </div>
 
-  <div class="readout">
-    <p class="raised-total" aria-describedby="raised-goal">{% if progress.is_estimate %}≈&#8239;{% endif %}{{ progress.total_minor|money:campaign.currency }}</p>
-    <p class="raised-goal" id="raised-goal">collectés sur <strong>{{ campaign.goal_minor|money:campaign.currency }}</strong> · {{ progress.percent }} % de l'objectif</p>
-    <div class="leds" role="img" aria-label="Progression : {{ progress.percent }} % de l'objectif">{% for led in progress|leds %}<span class="led{% if led %} {{ led }}{% endif %}"></span>{% endfor %}</div>
-    <ul class="stats">
-      <li><strong>{{ donors_count }}</strong> contribution{{ donors_count|pluralize }}</li>
-      <li><strong>{{ countries_count }}</strong> pays</li>
-      {% if days_left is not None %}<li><strong>{{ days_left }}</strong> jour{{ days_left|pluralize }} restant{{ days_left|pluralize }}</li>{% endif %}
-    </ul>
-    {% if campaign.is_accepting_donations %}<a class="btn btn-copper btn-block mobile-only mobile-cta" href="#don-titre">Contribuer</a>{% endif %}
-    {% if progress.is_estimate %}<p class="estimate-note">≈ : dons reçus en plusieurs devises, convertis en {{ campaign.currency }} au taux indicatif du jour.</p>{% endif %}
+  <h1 class="wallet-title">{{ campaign.title }}</h1>
+  <p class="wallet-total" aria-describedby="wallet-goal">{% if progress.is_estimate %}≈&#8239;{% endif %}{{ progress.total_minor|money:campaign.currency }}</p>
+  <p class="wallet-goal" id="wallet-goal">collectés sur {{ campaign.goal_minor|money:campaign.currency }}</p>
+
+  <div class="pocket">
+    <span class="pocket-icon" aria-hidden="true">{% include "includes/icon.html" with icon="target" %}</span>
+    <span class="pocket-text">
+      <strong>{{ progress.percent }} % de l'objectif</strong>
+      <span>{% if remaining_minor %}Il manque {{ remaining_minor|money:campaign.currency }}{% else %}Objectif atteint, merci !{% endif %}</span>
+    </span>
+    <span class="pocket-days">{% if days_left is not None %}{{ days_left }}&nbsp;j{% else %}sans date{% endif %}</span>
+    <progress class="pocket-bar" max="100" value="{{ progress.percent }}" aria-label="Progression : {{ progress.percent }} % de l'objectif">{{ progress.percent }} %</progress>
   </div>
 
+  {% if payments_open and campaign.is_accepting_donations %}
+  <ul class="actions" aria-label="Choisir un moyen de paiement">
+    {% for code, meta in open_methods.items %}
+    <li><a class="action" href="#don-titre" data-pick-method="{{ code }}"><span class="action-icon">{% include "includes/icon.html" with icon=meta.icon %}</span><span class="action-label">{{ meta.short }}</span></a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <ul class="tiles">
+    <li class="tile">
+      <span class="tile-icon" aria-hidden="true">{% include "includes/icon.html" with icon="people" %}</span>
+      <strong>{{ donors_count }}</strong>
+      <span>contribution{{ donors_count|pluralize }} confirmée{{ donors_count|pluralize }}</span>
+    </li>
+    <li class="tile">
+      <span class="tile-icon" aria-hidden="true">{% include "includes/icon.html" with icon="globe" %}</span>
+      <strong>{{ countries_count }}</strong>
+      <span>pays donateur{{ countries_count|pluralize }}</span>
+    </li>
+  </ul>
+  {% if progress.is_estimate %}<p class="estimate-note">≈ : dons reçus en plusieurs devises, convertis en {{ campaign.currency }} au taux indicatif du jour.</p>{% endif %}
 </div>

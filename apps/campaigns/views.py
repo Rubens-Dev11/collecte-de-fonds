@@ -147,6 +147,7 @@ def detail_context(request, campaign: Campaign, form=None) -> dict:
         "campaign": campaign,
         "form": form,
         "progress": progress,
+        "remaining_minor": max(0, campaign.goal_minor - progress["total_minor"]),
         "board_regions": REGIONS,
         "current_region": region_for_country(initial_country),
         "journey_steps": list(zip(STEP_TITLES, ROUTES["card"]["short"])),
@@ -156,6 +157,9 @@ def detail_context(request, campaign: Campaign, form=None) -> dict:
         "days_left": days_left,
         "share_url": settings.SITE_URL + campaign.get_absolute_url(),
         "methods": METHODS,
+        # Seuls les moyens réellement branchés (clés configurées) sont montrés : aucun moyen fictif.
+        "open_methods": {code: meta for code, meta in METHODS.items() if any(code in m for m in by_currency.values())},
+        "payments_open": bool(payable),
         "donation_config": {
             "methods": by_currency,
             "presets": {code: list(CURRENCIES[code].suggested) for code in payable},
