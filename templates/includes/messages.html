@@ -1,0 +1,5 @@
+<ul class="messages" aria-live="polite">
+  {% for message in messages %}
+    <li class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</li>
+  {% endfor %}
+</ul>

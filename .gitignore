@@ -1,0 +1,21 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Données locales
+db.sqlite3
+media/
+private_media/
+staticfiles/
+
+# Outils locaux
+.claude/
+.coverage
+htmlcov/

@@ -1,0 +1,24 @@
+{% with f=converter.form %}
+<form class="panel converter" method="get" action="{% url 'converter' %}" data-converter>
+  {{ converter.rates|json_script:"converter-rates" }}
+  <div class="converter-grid">
+    <div class="field{% if f.amount.errors %} has-error{% endif %}">
+      <label for="{{ f.amount.id_for_label }}">Montant</label>
+      {{ f.amount }}
+      {{ f.amount.errors }}
+    </div>
+    <div class="field">
+      <label for="{{ f.source.id_for_label }}">De</label>
+      {{ f.source }}
+    </div>
+    <button type="button" class="btn-ghost converter-swap" data-swap aria-label="Inverser les devises" title="Inverser les devises">⇄</button>
+    <div class="field">
+      <label for="{{ f.target.id_for_label }}">Vers</label>
+      {{ f.target }}
+    </div>
+  </div>
+  <p class="converter-result" aria-live="polite"><span data-source-text>{{ converter.source_text }}</span> ≈ <strong data-result>{{ converter.result|default:"—" }}</strong></p>
+  <button type="submit" class="btn-sm" data-js-hide>Convertir</button>
+  <p class="muted small">Taux indicatifs{% if converter.updated %} du {{ converter.updated|date:"j F Y" }}{% endif %} · source : <a href="{{ converter.attribution_url }}" rel="noopener noreferrer" target="_blank">{{ converter.attribution }}</a>. Le montant débité est celui que vous validez chez le prestataire de paiement.</p>
+</form>
+{% endwith %}

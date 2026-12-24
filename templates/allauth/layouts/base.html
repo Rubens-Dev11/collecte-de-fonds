@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="wrap auth-shell">
+  {% if user.is_authenticated %}
+  <nav class="manage-nav" aria-label="Sécurité du compte">
+    <a href="{% url 'dashboard' %}">← Tableau de bord</a>
+    <a href="{% url 'account_email' %}">E-mail</a>
+    <a href="{% url 'account_change_password' %}">Mot de passe</a>
+    <a href="{% url 'mfa_index' %}">Double authentification</a>
+  </nav>
+  {% endif %}
+  <div class="panel">{% block content %}{% endblock %}</div>
+</div>
+{% endblock %}

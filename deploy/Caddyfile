@@ -1,0 +1,27 @@
+# HTTPS automatique (Let's Encrypt). Les en-têtes de sécurité sont posés par Django.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Images publiques des campagnes (ré-encodées à l'envoi). Les pièces d'identité ne sont JAMAIS ici.
+	handle_path /media/* {
+		root * /srv/media
+		header X-Content-Type-Options nosniff
+		header Content-Security-Policy "default-src 'none'; img-src 'self'; sandbox"
+		file_server
+	}
+
+	handle {
+		reverse_proxy web:8000 {
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	request_body {
+		max_size 12MB
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Espace association{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head row between">
+    <div><h1>Espace association</h1><p class="muted">{{ ORGANIZATION_NAME }} · connecté en tant que {{ user.email }}</p></div>
+    <div class="row">
+      {% if perms.campaigns.add_campaign %}<a class="btn" href="{% url 'campaign_create' %}">Nouveau projet</a>{% endif %}
+      <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="btn-ghost btn" type="submit">Déconnexion</button></form>
+    </div>
+  </div>
+
+  {% if to_review %}
+    <div class="alert alert-warning"><strong>{{ to_review }} don{{ to_review|pluralize }} à contrôler</strong> : montant ou devise confirmés par le prestataire différents de ceux attendus. <a href="/{{ ADMIN_URL }}payments/donation/?needs_review__exact=1">Voir dans l'administration</a></div>
+  {% endif %}
+
+  <div class="tiles">
+    <div class="tile">
+      <h3>Fonds collectés</h3>
+      <div class="value">{% for cur, amount in totals.items %}{{ amount|money:cur }}<br>{% empty %}<span class="muted">—</span>{% endfor %}</div>
+      <p class="muted">{{ donations_count }} don{{ donations_count|pluralize }} confirmé{{ donations_count|pluralize }}, par devise reçue.</p>
+    </div>
+    <div class="tile">
+      <h3>Double authentification</h3>
+      {% if mfa_enabled %}<div class="value"><span class="badge badge-ok">Activée</span></div><p><a href="{% url 'mfa_index' %}">Gérer mes facteurs</a></p>
+      {% else %}<div class="value"><span class="badge badge-warn">Désactivée</span></div><p><a href="{% url 'mfa_activate_totp' %}">Activer maintenant</a> — obligatoire pour l'équipe.</p>{% endif %}
+    </div>
+    <div class="tile">
+      <h3>Taux de change</h3>
+      <div class="value small">{% if rates_updated %}Mis à jour le {{ rates_updated|date:"j F Y à H:i" }}{% else %}<span class="badge badge-warn">Jamais mis à jour</span>{% endif %}</div>
+      <p class="muted"><a href="{% url 'converter' %}">Convertisseur</a> · commande <span class="mono">update_exchange_rates</span></p>
+    </div>
+    <div class="tile">
+      <h3>Compte</h3>
+      <div class="value small"><a href="{% url 'profile' %}">Profil</a> · <a href="{% url 'account_change_password' %}">Mot de passe</a>{% if user.is_superuser %} · <a href="/{{ ADMIN_URL }}accounts/user/">Équipe</a>{% endif %}</div>
+      <p class="muted">Retraits : {% if four_eyes %}validés par deux personnes{% else %}<span class="badge badge-warn">une seule personne</span>{% endif %}.</p>
+    </div>
+  </div>
+
+  <h2>Projets</h2>
+  {% if projects %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Projet</th><th>Statut</th><th>Collecté</th><th>Disponible au retrait</th><th></th></tr></thead>
+      <tbody>
+      {% for row in projects %}{% with c=row.obj %}
+        <tr>
+          <td><a href="{{ c.get_absolute_url }}"><strong>{{ c.title }}</strong></a>{% if c.is_featured %} <span class="badge badge-brand">Mis en avant</span>{% endif %}<br><span class="muted small">Objectif {{ c.goal_minor|money:c.currency }}</span></td>
+          <td><span class="badge{% if c.status == 'active' %} badge-ok{% elif c.status == 'paused' %} badge-warn{% endif %}">{{ c.get_status_display }}</span></td>
+          <td>{% if row.progress.is_estimate %}≈ {% endif %}{{ row.progress.total_minor|money:c.currency }}<br><span class="muted small">{{ row.progress.percent }} %</span></td>
+          <td>{% for cur, amount in row.available.items %}{{ amount|money:cur }}<br>{% empty %}<span class="muted">—</span>{% endfor %}</td>
+          <td class="row">
+            {% if c.is_editable and perms.campaigns.change_campaign %}<a class="btn btn-ghost btn-sm" href="{% url 'campaign_edit' c.slug %}">Modifier</a>{% endif %}
+            {% if row.balances and perms.payments.add_payout %}<a class="btn btn-sm btn-accent" href="{% url 'payout_request' c.pk %}">Retirer</a>{% endif %}
+          </td>
+        </tr>
+      {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty">Aucun projet pour l'instant.{% if perms.campaigns.add_campaign %} <a href="{% url 'campaign_create' %}">Créer le premier projet</a>{% endif %}</div>
+  {% endif %}
+
+  <div class="section">
+    <h2>Derniers dons</h2>
+    {% if recent_donations %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Projet</th><th>Montant</th><th>Moyen</th><th>Donateur</th></tr></thead>
+        <tbody>
+        {% for d in recent_donations %}
+          <tr>
+            <td>{{ d.paid_at|date:"d/m/Y H:i" }}</td>
+            <td>{{ d.campaign.title }}</td>
+            <td>{{ d.amount_minor|money:d.currency }}</td>
+            <td>{{ d.get_method_display }}</td>
+            <td>{{ d.public_name }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">Aucun don confirmé pour l'instant.</p>{% endif %}
+  </div>
+
+  <div class="section">
+    <h2>Retraits</h2>
+    <p class="muted small">Les fonds restent chez les prestataires de paiement jusqu'au virement vers un compte de l'association. Chaque retrait est enregistré ici puis approuvé dans l'administration.</p>
+    {% if payouts %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Projet</th><th>Montant</th><th>Vers</th><th>Demandé par</th><th>Statut</th></tr></thead>
+        <tbody>
+        {% for p in payouts %}
+          <tr>
+            <td>{{ p.created_at|date:"d/m/Y H:i" }}</td>
+            <td>{{ p.campaign.title }}</td>
+            <td>{{ p.amount_minor|money:p.currency }}</td>
+            <td>{{ p.get_method_display }} <span class="mono">{{ p.destination_hint }}</span></td>
+            <td>{{ p.requested_by.email }}</td>
+            <td><span class="badge{% if p.status == 'paid' %} badge-ok{% elif p.status == 'rejected' %} badge-danger{% else %} badge-warn{% endif %}">{{ p.get_status_display }}</span>{% if p.rejection_reason %}<br><span class="small muted">{{ p.rejection_reason }}</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">Aucun retrait pour l'instant.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

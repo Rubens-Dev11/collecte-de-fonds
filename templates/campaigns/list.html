@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Nos projets{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Nos projets</h1>
+    <form class="row" method="get" role="search">
+      <label class="sr-only" for="q">Rechercher</label>
+      <input id="q" type="text" name="q" value="{{ q }}" placeholder="Rechercher un projet…" maxlength="80">
+      <label class="sr-only" for="categorie">Catégorie</label>
+      <select id="categorie" name="categorie">
+        <option value="">Toutes les catégories</option>
+        {% for value, label in categories %}<option value="{{ value }}"{% if value == category %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button type="submit">Filtrer</button>
+    </form>
+  </div>
+  {% if page.object_list %}
+    <div class="grid grid-3">{% for c in page.object_list %}{% include "campaigns/_card.html" %}{% endfor %}</div>
+    {% if page.has_other_pages %}
+      <nav class="pagination" aria-label="Pagination">
+        {% if page.has_previous %}<a class="btn btn-ghost btn-sm" href="?q={{ q|urlencode }}&categorie={{ category }}&page={{ page.previous_page_number }}">Précédent</a>{% endif %}
+        <span class="muted">Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn btn-ghost btn-sm" href="?q={{ q|urlencode }}&categorie={{ category }}&page={{ page.next_page_number }}">Suivant</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty">Aucun projet ne correspond à votre recherche.</div>
+  {% endif %}
+</div>
+<div class="section"></div>
+{% endblock %}

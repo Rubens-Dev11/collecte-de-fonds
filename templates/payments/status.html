@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Votre don{% endblock %}
+{% block extra_head %}{% if donation.status == "pending" or donation.status == "created" %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="panel center-card" aria-live="polite">
+    {% if donation.status == "succeeded" %}
+      <div class="status-icon ok" aria-hidden="true">✓</div>
+      <h1>Merci pour votre don !</h1>
+      <p>Votre paiement a été <strong>confirmé par {{ donation.get_provider_display }}</strong>. Un reçu vous a été envoyé par e-mail.</p>
+    {% elif donation.status == "pending" or donation.status == "created" %}
+      {% if donation.needs_review %}
+        <div class="status-icon ko" aria-hidden="true">!</div>
+        <h1>Paiement en cours de contrôle</h1>
+        <p>Une incohérence a été détectée sur ce paiement. Notre équipe le vérifie ; vous serez contacté si nécessaire. Ne renouvelez pas le paiement.</p>
+      {% else %}
+        <div class="status-icon wait" aria-hidden="true">…</div>
+        <h1>Paiement en attente de confirmation</h1>
+        {% if donation.method == "crypto" %}
+          <p>Votre paiement en cryptomonnaie est en cours de confirmation sur la blockchain : cela prend de quelques minutes à une heure. Vous recevrez un e-mail dès qu'il sera confirmé ; vous pouvez fermer cette page.</p>
+        {% else %}
+          <p>Si vous payez par Mobile Money, validez l'opération sur votre téléphone. Cette page se met à jour automatiquement.</p>
+        {% endif %}
+        <div class="spinner" aria-hidden="true"></div>
+      {% endif %}
+    {% elif donation.status == "refunded" %}
+      <div class="status-icon wait" aria-hidden="true">↺</div>
+      <h1>Don remboursé</h1>
+    {% else %}
+      <div class="status-icon ko" aria-hidden="true">×</div>
+      <h1>Le paiement n'a pas abouti</h1>
+      {% if donation.needs_review %}
+        <p>Une partie du paiement a pu être reçue. Notre équipe vérifie et vous contactera pour le compléter ou vous rembourser. Ne renouvelez pas le paiement.</p>
+      {% else %}
+        <p>Aucun montant n'a été prélevé. Vous pouvez réessayer.</p>
+      {% endif %}
+    {% endif %}
+
+    <div class="receipt">
+      <div><span class="muted">Projet</span><span>{{ donation.campaign.title }}</span></div>
+      <div><span class="muted">Montant</span><strong>{{ donation.amount_minor|money:donation.currency }}</strong></div>
+      <div><span class="muted">Moyen</span><span>{{ donation.get_method_display }}</span></div>
+      <div><span class="muted">Référence</span><span class="mono">{{ donation.reference }}</span></div>
+      <div><span class="muted">Statut</span><span>{{ donation.get_status_display }}</span></div>
+    </div>
+    <div class="row">
+      <a class="btn btn-ghost" href="{{ donation.campaign.get_absolute_url }}">Retour au projet</a>
+      {% if donation.status == "failed" or donation.status == "cancelled" or donation.status == "expired" %}<a class="btn" href="{{ donation.campaign.get_absolute_url }}#don-titre">Réessayer</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

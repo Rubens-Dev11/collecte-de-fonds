@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Convertisseur de devises{% endblock %}
+{% block meta_description %}Convertissez votre don dans toutes les devises du monde : dollar canadien, dollar américain, euro, franc CFA…{% endblock %}
+{% block content %}
+<div class="wrap form-narrow">
+  <div class="page-head">
+    <span class="eyebrow">Diaspora</span>
+    <h1>Convertisseur de devises</h1>
+    <p class="lead">Combien représente votre don en francs CFA, en euros ou en dollars ? Choisissez parmi {{ converter.count }} devises.</p>
+  </div>
+  {% include "includes/converter.html" %}
+  <div class="section row">
+    <a class="btn btn-accent" href="{% url 'donate_shortcut' %}">Faire un don</a>
+    <a class="btn btn-ghost" href="{% url 'campaign_list' %}">Voir nos projets</a>
+  </div>
+</div>
+{% endblock %}

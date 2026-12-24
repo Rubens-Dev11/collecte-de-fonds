@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sécurité{% endblock %}
+{% block content %}
+<div class="wrap form-narrow">
+  <div class="page-head">
+    <span class="eyebrow">Transparence</span>
+    <h1>Comment nous protégeons votre don</h1>
+    <p class="lead">Vous donnez depuis le Canada, la France ou Douala : votre argent doit arriver intact à {{ ORGANIZATION_NAME }}. Voici comment nous y veillons.</p>
+  </div>
+  <div class="stack">
+    <section class="panel"><h3>Vos données bancaires ne passent jamais par nous</h3><p class="muted">Le paiement se fait sur la page sécurisée du prestataire agréé (Stripe, PayPal, Flutterwave, CinetPay, Wave). Nous ne voyons ni numéro de carte, ni code PIN Mobile Money.</p></section>
+    {% if crypto_available %}<section class="panel"><h3>Dons en cryptomonnaies</h3><p class="muted">Le montant du don est fixé dans une devise classique (dollar, euro…) ; vous payez l'équivalent en Bitcoin, USDT ou autre crypto au cours du moment, sur la page du prestataire. Le don n'est compté qu'une fois la transaction confirmée sur la blockchain. Un paiement incomplet n'est jamais compté : l'équipe vous contacte pour le compléter ou le rembourser. Vérifiez toujours le réseau et l'adresse indiqués avant d'envoyer.</p></section>{% endif %}
+    <section class="panel"><h3>Chaque paiement est vérifié à la source</h3><p class="muted">Un don n'est compté qu'après une vérification directe, serveur à serveur, auprès du prestataire, avec contrôle du montant et de la devise. Une notification falsifiée ou un lien trafiqué ne peuvent pas créer de faux don.</p></section>
+    <section class="panel"><h3>Vous payez exactement le montant affiché</h3><p class="muted">Vous choisissez votre devise : dollar canadien ou américain, euro, franc CFA… Le convertisseur et les équivalents sont indicatifs ; le montant débité est celui que vous validez chez le prestataire.</p></section>
+    <section class="panel"><h3>Une comptabilité qui ne peut pas être réécrite</h3><p class="muted">Chaque mouvement est enregistré en partie double dans un grand livre inaltérable : aucune écriture ne peut être modifiée ni supprimée, même par un administrateur.</p></section>
+    <section class="panel"><h3>Des retraits contrôlés</h3><p class="muted">Les fonds restent chez les prestataires jusqu'au virement vers les comptes de l'association. Chaque retrait est enregistré, approuvé par un autre membre de l'équipe, puis confirmé, et les coordonnées bancaires sont chiffrées.</p></section>
+    <section class="panel"><h3>Protection des comptes de l'équipe</h3><p class="muted">Seule l'équipe de l'association a un compte. Mots de passe hachés avec Argon2, double authentification obligatoire (application, clés de sécurité, passkeys), limitation des tentatives, sessions courtes, journal d'audit de toutes les actions sensibles.</p></section>
+  </div>
+  <p class="muted small section">Vous avez trouvé une faille ? Écrivez-nous (voir <a href="/.well-known/security.txt">security.txt</a>). Nous ne demanderons jamais vos codes par téléphone, SMS ou e-mail.</p>
+</div>
+{% endblock %}

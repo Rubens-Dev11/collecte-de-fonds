@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Enregistrer un retrait{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Enregistrer un retrait</h1>
+    <p class="muted">{{ campaign.title }} — virement des fonds collectés vers un compte de l'association.</p>
+  </div>
+  <div class="tiles">
+    {% for cur, amount in balances.items %}<div class="tile"><h3>Solde {{ cur }}</h3><div class="value">{{ amount|money:cur }}</div></div>{% empty %}<div class="tile"><h3>Solde</h3><div class="value">—</div></div>{% endfor %}
+  </div>
+  <form class="panel form-narrow" method="post" novalidate data-confirm="Confirmer cette demande de retrait ?">
+    {% csrf_token %}
+    {% include "includes/form_errors.html" %}
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.amount %}
+      {% include "includes/field.html" with field=form.currency %}
+    </div>
+    {% include "includes/field.html" with field=form.method %}
+    {% include "includes/field.html" with field=form.destination %}
+    {% include "includes/field.html" with field=form.confirm %}
+    <p class="secure-note">{% include "includes/lock.svg" %}<span>Le retrait est ensuite approuvé dans l'administration{% if four_eyes %} par un autre membre de l'équipe, puis confirmé par une troisième action après le virement{% endif %}. Les coordonnées sont chiffrées et chaque consultation est tracée.</span></p>
+    <div class="row"><button type="submit">Enregistrer la demande</button><a class="btn btn-ghost" href="{% url 'dashboard' %}">Annuler</a></div>
+  </form>
+</div>
+<div class="section"></div>
+{% endblock %}

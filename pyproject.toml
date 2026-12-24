@@ -1,0 +1,34 @@
+[project]
+name = "collecte"
+version = "0.1.0"
+description = "Plateforme sécurisée de collecte de fonds multi-moyens de paiement (cartes, PayPal, Mobile Money, Wave)."
+requires-python = ">=3.12"
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "django>=5.2,<5.3",
+    "django-allauth[mfa]>=65",
+    "django-csp>=4",
+    "django-environ>=0.14.0",
+    "django-ratelimit>=4",
+    "gunicorn>=23.0.0",
+    "pillow>=11.0.0",
+    "psycopg[binary]>=3.2",
+    "redis>=5.0",
+    "requests>=2.32",
+    "stripe>=12",
+    "whitenoise>=6.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-django>=4.9",
+    "responses>=0.25",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.test_settings"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore:No directory at:UserWarning"]

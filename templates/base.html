@@ -1,0 +1,64 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block head_title %}{% block title %}{{ ORGANIZATION_NAME }}{% endblock %}{% endblock %} · {{ ORGANIZATION_NAME }}</title>
+  <meta name="description" content="{% block meta_description %}Soutenez les projets technologiques de {{ ORGANIZATION_NAME }} depuis n'importe quel pays : carte bancaire, PayPal, Orange Money, MTN MoMo, Wave.{% endblock %}">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0f5d4a">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a class="sr-only" href="#contenu">Aller au contenu</a>
+  {% if SANDBOX_ENABLED %}<div class="sandbox-banner" role="status">Mode test : aucun paiement réel n'est effectué.</div>{% endif %}
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="{% url 'home' %}" aria-label="{{ ORGANIZATION_NAME }} — accueil">
+        {% include "includes/logo.svg" %}
+        <span>{{ ORGANIZATION_NAME }}</span>
+      </a>
+      <nav class="nav" aria-label="Navigation principale">
+        <a class="nav-secondary" href="{% url 'campaign_list' %}">Nos projets</a>
+        <a class="nav-secondary" href="{% url 'converter' %}">Convertisseur</a>
+        <a class="nav-secondary" href="{% url 'security' %}">Sécurité</a>
+        {% if user.is_staff %}
+          <a href="{% url 'dashboard' %}">Espace association</a>
+          <a class="nav-secondary" href="/{{ ADMIN_URL|default:'' }}">Admin</a>
+        {% endif %}
+        <a class="btn" href="{% url 'donate_shortcut' %}">Faire un don</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu">
+    {% if messages %}
+      <div class="wrap">{% include "includes/messages.html" %}</div>
+    {% endif %}
+    {% block main %}{% block content %}{% endblock %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <strong>{{ ORGANIZATION_NAME }}</strong> — collecte de fonds pour nos projets technologiques.<br>
+        <span class="small">Paiements traités par des prestataires agréés. Nous ne stockons aucune donnée de carte.</span>
+      </div>
+      <nav aria-label="Liens légaux">
+        <a href="{% url 'security' %}">Sécurité</a>
+        <a href="{% url 'privacy' %}">Confidentialité</a>
+        <a href="{% url 'terms' %}">Conditions</a>
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="link-btn" type="submit">Déconnexion</button></form>
+        {% else %}
+          <a href="{% url 'account_login' %}">Espace équipe</a>
+        {% endif %}
+      </nav>
+    </div>
+  </footer>
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block extra_body %}{% endblock %}
+</body>
+</html>

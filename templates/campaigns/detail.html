@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}{{ campaign.title }}{% endblock %}
+{% block meta_description %}{{ campaign.summary }}{% endblock %}
+{% block extra_head %}
+  {% if TURNSTILE_SITE_KEY %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="wrap campaign-layout">
+  <article>
+    {% if not campaign.is_public %}
+      <div class="alert alert-warning">Aperçu réservé à l'équipe — statut : <strong>{{ campaign.get_status_display }}</strong></div>
+    {% endif %}
+    <p class="card-meta"><span class="badge badge-brand">{{ campaign.get_category_display }}</span><span>{{ campaign.country }}</span>{% if campaign.ends_at %}<span>Jusqu'au {{ campaign.ends_at|date:"j F Y" }}</span>{% endif %}</p>
+    <h1>{{ campaign.title }}</h1>
+    <div class="owner-line">
+      <span class="avatar" aria-hidden="true">{{ campaign.beneficiary_name|first|upper }}</span>
+      <span>Projet porté par <strong>{{ campaign.beneficiary_name }}</strong></span>
+    </div>
+    {% if campaign.is_accepting_donations %}<a class="btn btn-accent btn-block mobile-only mobile-cta" href="#don-titre">Faire un don</a>{% endif %}
+    <div class="campaign-cover">
+      {% if campaign.cover %}<img src="{{ campaign.cover.url }}" alt="Illustration du projet {{ campaign.title }}">{% else %}{% include "includes/heart.svg" %}{% endif %}
+    </div>
+    <p class="lead">{{ campaign.summary }}</p>
+    <div class="prose">{{ campaign.description }}</div>
+
+    <section class="section">
+      <h2>Derniers soutiens</h2>
+      {% if recent_donations %}
+        <ul class="donor-list">
+          {% for d in recent_donations %}
+            <li>
+              <span><strong>{{ d.public_name }}</strong>{% if d.message %}<span class="donor-message">« {{ d.message }} »</span>{% endif %}</span>
+              <span class="muted">{{ d.amount_minor|money:d.currency }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">Soyez la première personne à soutenir ce projet.</p>
+      {% endif %}
+    </section>
+  </article>
+
+  <aside class="panel sticky" aria-labelledby="don-titre">
+    <div class="raised">{% if progress.is_estimate %}≈ {% endif %}{{ progress.total_minor|money:campaign.currency }}</div>
+    <p class="muted small">collectés sur un objectif de {{ campaign.goal_minor|money:campaign.currency }}</p>
+    <progress class="bar" max="100" value="{{ progress.percent }}" aria-label="Progression : {{ progress.percent }} %">{{ progress.percent }} %</progress>
+    <div class="progress-figures"><span>{{ progress.percent }} %</span><span class="muted">{{ donors_count }} don{{ donors_count|pluralize }}</span></div>
+    {% if progress.is_estimate %}<p class="muted small">≈ : dons reçus en plusieurs devises, convertis à titre indicatif.</p>{% endif %}
+
+    {% if campaign.is_accepting_donations %}
+      <hr class="hr">
+      <h2 id="don-titre">Faire un don</h2>
+      {{ donation_config|json_script:"donation-config" }}
+      <form id="donation-form" method="post" action="{% url 'donate' campaign.slug %}" novalidate>
+        {% csrf_token %}
+        {% include "includes/form_errors.html" %}
+        <div data-presets class="presets" aria-label="Montants suggérés"></div>
+        <div class="field{% if form.amount.errors %} has-error{% endif %}">
+          <label for="{{ form.amount.id_for_label }}">Montant</label>
+          <div class="amount-row">
+            <input type="text" inputmode="decimal" name="amount" id="{{ form.amount.id_for_label }}" value="{{ form.amount.value|default_if_none:'' }}" autocomplete="off" required>
+            <label class="sr-only" for="{{ form.currency.id_for_label }}">Devise</label>
+            {{ form.currency }}
+          </div>
+          <p class="equivalent" data-equivalent hidden></p>
+          {{ form.amount.errors }}
+        </div>
+
+        <fieldset class="methods">
+          <legend>Moyen de paiement</legend>
+          {% for code, meta in methods.items %}
+            <label class="method" data-method="{{ code }}">
+              <input type="radio" name="method" value="{{ code }}"{% if form.method.value == code %} checked{% endif %}>
+              <span><strong>{{ meta.label }}</strong><span>{{ meta.detail }}</span></span>
+            </label>
+          {% endfor %}
+          <p class="alert alert-warning small" data-no-method hidden>Aucun moyen de paiement disponible dans cette devise.</p>
+          {{ form.method.errors }}
+        </fieldset>
+
+        {% include "includes/field.html" with field=form.donor_email %}
+        {% include "includes/field.html" with field=form.donor_name %}
+        {% include "includes/field.html" with field=form.is_anonymous %}
+        {% include "includes/field.html" with field=form.message %}
+        <div class="hp" aria-hidden="true"><label for="{{ form.site_web.id_for_label }}">Ne pas remplir</label>{{ form.site_web }}</div>
+
+        {% if TURNSTILE_SITE_KEY %}<div class="cf-turnstile field" data-sitekey="{{ TURNSTILE_SITE_KEY }}" data-language="fr"></div>{% endif %}
+
+        <button class="btn-block btn-accent" type="submit" data-submit-label="Continuer vers le paiement">Continuer vers le paiement</button>
+        <p class="secure-note">{% include "includes/lock.svg" %}<span>Vous serez redirigé vers la page sécurisée du prestataire de paiement. Nous ne voyons jamais vos données bancaires ni votre code Mobile Money.</span></p>
+      </form>
+    {% else %}
+      <div class="alert alert-info">Ce projet n'accepte pas de dons actuellement.</div>
+    {% endif %}
+
+    <hr class="hr">
+    <button type="button" class="btn btn-ghost btn-block btn-sm" data-copy="{{ SITE_URL }}{{ campaign.get_absolute_url }}">Partager le projet</button>
+    {% if can_manage %}
+      <div class="row owner-actions">
+        {% if campaign.is_editable %}<a class="btn btn-ghost btn-sm" href="{% url 'campaign_edit' campaign.slug %}">Modifier</a>{% endif %}
+        {% if campaign.status == "draft" or campaign.status == "paused" %}
+          <form method="post" action="{% url 'campaign_set_status' campaign.slug 'publish' %}">{% csrf_token %}<button class="btn-sm" type="submit">{% if campaign.status == "draft" %}Publier{% else %}Reprendre{% endif %}</button></form>
+        {% endif %}
+        {% if campaign.status == "active" %}
+          <form method="post" action="{% url 'campaign_set_status' campaign.slug 'pause' %}">{% csrf_token %}<button class="btn-sm btn-ghost" type="submit">Mettre en pause</button></form>
+        {% endif %}
+        {% if campaign.status == "active" or campaign.status == "paused" %}
+          <form method="post" action="{% url 'campaign_set_status' campaign.slug 'close' %}" data-confirm="Terminer ce projet ? Il n'acceptera plus de dons et ne pourra plus être modifié.">{% csrf_token %}<button class="btn-sm btn-ghost" type="submit">Terminer</button></form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Bac à sable — paiement simulé{% endblock %}
+{% block content %}
+<div class="wrap sandbox-page">
+  <div class="panel">
+    <span class="badge badge-warn">Paiement simulé</span>
+    <h1>Page de paiement fictive</h1>
+    <p>Elle remplace ici la page de {{ donation.get_method_display }}. Aucun argent réel n'est en jeu.</p>
+    <div class="receipt">
+      <div><span class="muted">Projet</span><span>{{ donation.campaign.title }}</span></div>
+      <div><span class="muted">Montant</span><strong>{{ donation.amount_minor|money:donation.currency }}</strong></div>
+      <div><span class="muted">Référence</span><span class="mono">{{ donation.reference }}</span></div>
+    </div>
+    <div class="sandbox-actions">
+      <form method="post">{% csrf_token %}<input type="hidden" name="outcome" value="succeeded"><button class="btn-block" type="submit">Simuler un paiement réussi</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="outcome" value="failed"><button class="btn-block btn-danger" type="submit">Simuler un refus</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="outcome" value="cancelled"><button class="btn-block btn-ghost" type="submit">Annuler</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="outcome" value="tampered"><button class="btn-block btn-ghost" type="submit">Simuler un montant falsifié (test de sécurité)</button></form>
+    </div>
+  </div>
+</div>
+{% endblock %}

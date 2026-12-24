@@ -1,0 +1,20 @@
+{% load money %}
+{% with p=c.progress %}
+<article class="card">
+  <a class="card-media" href="{{ c.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+    {% if c.cover %}<img src="{{ c.cover.url }}" alt="" loading="lazy">{% else %}{% include "includes/heart.svg" %}{% endif %}
+  </a>
+  <div class="card-body">
+    <div class="card-meta"><span class="badge badge-brand">{{ c.get_category_display }}</span>{% if c.is_featured %}<span class="badge badge-accent">À la une</span>{% endif %}</div>
+    <a class="card-title" href="{{ c.get_absolute_url }}">{{ c.title }}</a>
+    <p class="muted small">{{ c.summary|truncatechars:120 }}</p>
+    <div class="card-foot">
+      <progress class="bar" max="100" value="{{ p.percent }}" aria-label="Progression : {{ p.percent }} %">{{ p.percent }} %</progress>
+      <div class="progress-figures">
+        <span><strong>{% if p.is_estimate %}≈ {% endif %}{{ p.total_minor|money:c.currency }}</strong></span>
+        <span class="muted">{{ p.percent }} % de {{ c.goal_minor|money:c.currency }}</span>
+      </div>
+    </div>
+  </div>
+</article>
+{% endwith %}

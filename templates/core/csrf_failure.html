@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Session expirée{% endblock %}
+{% block content %}
+<div class="wrap"><div class="panel center-card"><div class="status-icon wait" aria-hidden="true">!</div><h1>Formulaire expiré</h1><p>Pour votre sécurité, ce formulaire n'est plus valide. Revenez en arrière, rechargez la page et réessayez.</p><a class="btn" href="{% url 'home' %}">Accueil</a></div></div>
+{% endblock %}

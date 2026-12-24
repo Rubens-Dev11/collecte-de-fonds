@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}Nouveau projet{% else %}Modifier le projet{% endif %}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>{% if is_new %}Nouveau projet{% else %}Modifier « {{ campaign.title }} »{% endif %}</h1>
+    <p class="muted">Le projet reste en brouillon jusqu'à sa publication. Soyez précis pour les donateurs : ce que l'argent finance, combien, et quand.</p>
+  </div>
+  <form class="panel form-narrow" method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% include "includes/form_errors.html" %}
+    {% include "includes/field.html" with field=form.title %}
+    {% include "includes/field.html" with field=form.summary %}
+    {% include "includes/field.html" with field=form.description %}
+    <div class="form-grid">
+      {% include "includes/field.html" with field=form.category %}
+      {% include "includes/field.html" with field=form.country %}
+      {% include "includes/field.html" with field=form.goal %}
+      {% include "includes/field.html" with field=form.currency %}
+      {% include "includes/field.html" with field=form.beneficiary_name span=True %}
+      {% include "includes/field.html" with field=form.ends_on %}
+    </div>
+    {% include "includes/field.html" with field=form.cover %}
+    {% include "includes/field.html" with field=form.is_featured %}
+    <div class="row">
+      <button type="submit">{% if is_new %}Enregistrer le brouillon{% else %}Enregistrer{% endif %}</button>
+      <a class="btn btn-ghost" href="{% if campaign %}{{ campaign.get_absolute_url }}{% else %}{% url 'dashboard' %}{% endif %}">Annuler</a>
+    </div>
+  </form>
+</div>
+<div class="section"></div>
+{% endblock %}

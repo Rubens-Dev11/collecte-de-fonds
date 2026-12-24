@@ -1,0 +1,97 @@
+# Déploiement de production : docker compose up -d
+# Pré-requis : un fichier .env.production (voir .env.example) et un nom de domaine pointant vers le serveur.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: collecte
+      POSTGRES_USER: collecte
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U collecte"]
+      interval: 10s
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [backend]
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgres://collecte:${POSTGRES_PASSWORD}@db:5432/collecte
+      REDIS_URL: redis://redis:6379/0
+      DJANGO_BEHIND_PROXY: "True"
+      DJANGO_TRUSTED_PROXY_COUNT: "1"
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 30 --access-logfile -"
+    volumes:
+      - media:/app/media
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [backend]
+
+  # Filet de sécurité : relit les paiements en attente et contrôle le grand livre toutes les 5 minutes.
+  reconcile:
+    build: .
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgres://collecte:${POSTGRES_PASSWORD}@db:5432/collecte
+      REDIS_URL: redis://redis:6379/0
+    command: sh -c "while true; do python manage.py reconcile_payments --check-ledger; sleep 300; done"
+    depends_on: [web]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [backend]
+
+  # Taux de change indicatifs (convertisseur, équivalents, progression) : une mise à jour par jour.
+  rates:
+    build: .
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgres://collecte:${POSTGRES_PASSWORD}@db:5432/collecte
+      REDIS_URL: redis://redis:6379/0
+    command: sh -c "while true; do python manage.py update_exchange_rates || true; sleep 86400; done"
+    depends_on: [web]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [backend]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?définir DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - caddy_data:/data
+    depends_on: [web]
+    networks: [backend]
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+
+networks:
+  backend:

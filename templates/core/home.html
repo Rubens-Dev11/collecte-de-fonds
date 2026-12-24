@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Soutenez nos projets technologiques{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Diaspora · Afrique · Monde</span>
+      <h1>Soutenez nos projets technologiques, où que vous soyez.</h1>
+      <p class="lead">{{ ORGANIZATION_NAME }} finance des projets numériques : formation, équipement, innovation. Depuis le Canada, les États-Unis, l'Europe ou l'Afrique, donnez par carte bancaire, PayPal, Orange Money, MTN MoMo, Wave{% if crypto_available %} ou en cryptomonnaies{% endif %}, dans votre devise.</p>
+      <div class="row">
+        <a class="btn btn-accent" href="{% url 'donate_shortcut' %}">Faire un don</a>
+        <a class="btn btn-ghost" href="{% url 'campaign_list' %}">Voir nos projets</a>
+      </div>
+      <div class="methods-strip" aria-label="Moyens de paiement acceptés">
+        <span class="chip"><span class="chip-dot"></span>Visa</span>
+        <span class="chip"><span class="chip-dot"></span>Mastercard</span>
+        <span class="chip"><span class="chip-dot"></span>PayPal</span>
+        <span class="chip"><span class="chip-dot"></span>Apple Pay · Google Pay</span>
+        <span class="chip"><span class="chip-dot"></span>Orange Money</span>
+        <span class="chip"><span class="chip-dot"></span>MTN MoMo</span>
+        <span class="chip"><span class="chip-dot"></span>Wave</span>
+        {% if crypto_available %}<span class="chip"><span class="chip-dot"></span>Bitcoin · USDT</span>{% endif %}
+      </div>
+    </div>
+    <aside class="hero-card" aria-label="Nos engagements">
+      <div class="stat">{{ converter.count }}</div>
+      <p class="muted">devises dans le convertisseur, et une quarantaine pour payer directement</p>
+      <ul class="hero-list">
+        <li><span class="tick">✓</span><span>Paiement sur la page sécurisée d'un prestataire agréé : aucune donnée de carte chez nous.</span></li>
+        <li><span class="tick">✓</span><span>Chaque don vérifié auprès du prestataire avant d'être compté.</span></li>
+        <li><span class="tick">✓</span><span>Comptabilité inaltérable, retraits contrôlés par l'équipe.</span></li>
+        <li><span class="tick">✓</span><span>Reçu envoyé par e-mail après chaque don.</span></li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div><h2>Nos projets</h2><p>Ce que vos dons financent, et où nous en sommes.</p></div>
+      <a class="btn btn-ghost btn-sm" href="{% url 'campaign_list' %}">Tout voir</a>
+    </div>
+    {% if projects %}
+      <div class="grid grid-3">{% for c in projects %}{% include "campaigns/_card.html" %}{% endfor %}</div>
+    {% else %}
+      <div class="empty">Nos projets arrivent bientôt.</div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section band">
+  <div class="wrap">
+    <h2>Donner depuis l'étranger, simplement</h2>
+    <div class="steps">
+      <div class="step"><h3>Choisissez un projet</h3><p class="muted">Ou soutenez l'association dans son ensemble avec le bouton « Faire un don ».</p></div>
+      <div class="step"><h3>Payez dans votre devise</h3><p class="muted">Dollar canadien ou américain, euro, livre sterling par carte ou PayPal ; francs CFA par Orange Money, MTN MoMo ou Wave{% if crypto_available %} ; ou en cryptomonnaies, depuis n'importe où{% endif %}.</p></div>
+      <div class="step"><h3>Recevez votre reçu</h3><p class="muted">Un e-mail confirme votre don dès que le prestataire l'a validé, et le projet affiche sa progression.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="convertisseur">
+  <div class="wrap converter-section">
+    <div>
+      <h2>Combien vaut mon don ?</h2>
+      <p class="muted">Convertissez un montant de votre devise vers le franc CFA, ou l'inverse. Toutes les devises du monde sont disponibles.</p>
+    </div>
+    {% include "includes/converter.html" %}
+  </div>
+</section>
+{% endblock %}
